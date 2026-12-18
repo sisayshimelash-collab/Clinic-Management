@@ -5,6 +5,7 @@ import cors from 'cors';
 import { env } from './src/utils/env.js';
 import { pool } from './db/config.js';
 import routes from './src/api/routes.js';
+import { notFound, errorHandler } from './src/middleware/error-handler.js';
 
 const app = express();
 
@@ -22,6 +23,9 @@ app.get('/health', async (req, res) => {
 });
 
 app.use('/api', routes);
+
+app.use(notFound);
+app.use(errorHandler);
 
 // http.createServer (not app.listen) so Socket.IO can attach to the same server (T-11).
 const server = http.createServer(app);
