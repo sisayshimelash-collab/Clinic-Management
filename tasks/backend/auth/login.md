@@ -79,16 +79,14 @@
 ### Git Workflow
 
 ```bash
-git checkout main
-git pull origin main
-git checkout -b feature/T-04-login
+git checkout milestone/M0-foundation   # first task of the milestone: git checkout -b milestone/M0-foundation main
 # Make your changes
 git add .
 git commit -m "[T-04] Log in a user"
-git push origin feature/T-04-login
+# Push and open the milestone PR only when every task of the milestone is committed
 ```
 
-### PR Checklist (include in every PR description)
+### Task Checklist (tick before committing; list in the milestone PR description)
 
 ```markdown
 - [ ] Code compiles with no errors (`npm run dev` starts cleanly)

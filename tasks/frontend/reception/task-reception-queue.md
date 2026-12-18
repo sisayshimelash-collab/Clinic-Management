@@ -79,16 +79,14 @@ Uses `useQueue` (T-18) and `src/services/visits/visits.service.js`:
 - [ ] Loading, empty and error states each render as in the States screen
 - [ ] No timers or listeners remain after leaving the page
 
-## 7. Git Workflow & PR Checklist
+## 7. Git Workflow & Task Checklist
 
 ```bash
-git checkout main
-git pull origin main
-git checkout -b feature/T-20-fe-reception-queue
+git checkout milestone/M1-patients-and-queue   # first task of the milestone: git checkout -b milestone/M1-patients-and-queue main
 # Make your changes
 git add .
 git commit -m "[T-20] Reception Queue and Call Alert"
-git push origin feature/T-20-fe-reception-queue
+# Push and open the milestone PR only when every task of the milestone is committed
 ```
 
 ```markdown

@@ -67,16 +67,14 @@ Uses `src/services/auth/auth.service.js`:
 - [ ] After the token expires, the first API call returns 401 and the user is sent to `/login`
 - [ ] Layout works at 375 px and 1280 px widths
 
-## 7. Git Workflow & PR Checklist
+## 7. Git Workflow & Task Checklist
 
 ```bash
-git checkout main
-git pull origin main
-git checkout -b feature/T-07-fe-login
+git checkout milestone/M0-foundation   # first task of the milestone: git checkout -b milestone/M0-foundation main
 # Make your changes
 git add .
 git commit -m "[T-07] Login Page"
-git push origin feature/T-07-fe-login
+# Push and open the milestone PR only when every task of the milestone is committed
 ```
 
 ```markdown

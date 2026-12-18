@@ -73,16 +73,14 @@ No endpoint is called in this task. It prepares `src/services/core/api.client.js
 - [ ] The token is read only from storage by the interceptor; no component reads `localStorage` directly
 - [ ] `npm test` passes
 
-## 7. Git Workflow & PR Checklist
+## 7. Git Workflow & Task Checklist
 
 ```bash
-git checkout main
-git pull origin main
-git checkout -b feature/T-06-fe-scaffold
+git checkout milestone/M0-foundation   # first task of the milestone: git checkout -b milestone/M0-foundation main
 # Make your changes
 git add .
 git commit -m "[T-06] Scaffold frontend"
-git push origin feature/T-06-fe-scaffold
+# Push and open the milestone PR only when every task of the milestone is committed
 ```
 
 ```markdown

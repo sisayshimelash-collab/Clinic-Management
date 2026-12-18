@@ -85,16 +85,14 @@ Uses `src/services/patients/patients.service.js` and `src/services/visits/visits
 - [ ] The doctor token cannot reach this page (redirects to `/doctor`)
 - [ ] Layout works at 375 px and 1280 px widths
 
-## 7. Git Workflow & PR Checklist
+## 7. Git Workflow & Task Checklist
 
 ```bash
-git checkout main
-git pull origin main
-git checkout -b feature/T-19-fe-reception-registration
+git checkout milestone/M1-patients-and-queue   # first task of the milestone: git checkout -b milestone/M1-patients-and-queue main
 # Make your changes
 git add .
 git commit -m "[T-19] Reception Registration Panel"
-git push origin feature/T-19-fe-reception-registration
+# Push and open the milestone PR only when every task of the milestone is committed
 ```
 
 ```markdown

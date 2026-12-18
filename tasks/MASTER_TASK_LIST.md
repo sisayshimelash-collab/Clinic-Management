@@ -11,6 +11,18 @@ Each task links to its detailed file (files are written after this list is appro
 - Patient age: `birth_date` is optional. `age` (years, optional) is entered when the patient only gives an estimate and is shown exactly as recorded (it is not recalculated over time). Registration requires at least one of `birth_date` or `age`.
 - Real-time code lives in `Backend/src/realtime/` and `Frontend/src/services/core/socket.client.js`.
 
+**Git**: one branch and one PR per milestone, one commit per task (`[T-NN] Summary`), committed in dependency order. Each commit leaves `npm test` passing. Merge PRs without squashing. See `PROJECT_BLUEPRINT.md` section 7.
+
+| Milestone | Branch |
+|-----------|--------|
+| 0 Foundation | `milestone/M0-foundation` |
+| 1 Patients and Live Queue | `milestone/M1-patients-and-queue` |
+| 2 Medical Info, History and Visit Notes | `milestone/M2-medical-and-notes` |
+| 3 Payments | `milestone/M3-payments` |
+| 4 Prescriptions | `milestone/M4-prescriptions` |
+| 5 Lab Results and Files | `milestone/M5-labs-and-files` |
+| 6 Hardening and Launch | `milestone/M6-hardening` |
+
 ---
 
 ## Milestone 0: Foundation

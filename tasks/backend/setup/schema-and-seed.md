@@ -176,16 +176,14 @@ CREATE TABLE IF NOT EXISTS payments (
 ### Git Workflow
 
 ```bash
-git checkout main
-git pull origin main
-git checkout -b feature/T-02-schema-and-seed
+git checkout milestone/M0-foundation   # first task of the milestone: git checkout -b milestone/M0-foundation main
 # Make your changes
 git add .
 git commit -m "[T-02] Create database schema and seed users"
-git push origin feature/T-02-schema-and-seed
+# Push and open the milestone PR only when every task of the milestone is committed
 ```
 
-### PR Checklist (include in every PR description)
+### Task Checklist (tick before committing; list in the milestone PR description)
 
 ```markdown
 - [ ] Code compiles with no errors (`npm run dev` starts cleanly)

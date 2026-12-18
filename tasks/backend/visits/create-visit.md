@@ -99,16 +99,14 @@
 ### Git Workflow
 
 ```bash
-git checkout main
-git pull origin main
-git checkout -b feature/T-12-create-visit
+git checkout milestone/M1-patients-and-queue   # first task of the milestone: git checkout -b milestone/M1-patients-and-queue main
 # Make your changes
 git add .
 git commit -m "[T-12] Create a visit"
-git push origin feature/T-12-create-visit
+# Push and open the milestone PR only when every task of the milestone is committed
 ```
 
-### PR Checklist (include in every PR description)
+### Task Checklist (tick before committing; list in the milestone PR description)
 
 ```markdown
 - [ ] Code compiles with no errors (`npm run dev` starts cleanly)

@@ -6,7 +6,7 @@
 >
 > **Rules for the agent**
 > 1. Do not write code before the task files exist and the user has approved them.
-> 2. One task = one file = one branch = one PR.
+> 2. One task = one file = one commit. One milestone = one branch = one PR.
 > 3. Every task must be testable, with exact paths, exact endpoints and exact response shapes.
 > 4. Do not invent features. If something is unclear, add it under "Open Questions" in the task and ask the user.
 > 5. Treat `.env.example` and the task files as the source of truth. Link to them from the README instead of duplicating their values.
@@ -178,7 +178,7 @@ _<One sentence on what this milestone delivers.>_
 - Task IDs are `T-<NN>`, unique and stable once assigned. Do not renumber them.
 - A task that has no detailed file (for example a small layout shell) still gets a full description, with an exact file list in the description.
 - Order tasks by dependency inside each milestone: schema and auth first, features next, UI last.
-- A task must be small enough for one PR and one working session.
+- A task must be small enough for one commit and one working session.
 
 ---
 
@@ -245,16 +245,14 @@ Numbered, file-by-file steps. Name the exact files and functions to create or mo
 ### Git Workflow
 
 ```bash
-git checkout main
-git pull origin main
-git checkout -b feature/T-<NN>-<short-name>
+git checkout milestone/M<N>-<short-name>   # first task of a milestone: git checkout -b milestone/M<N>-<short-name> main
 # Make your changes
 git add .
 git commit -m "[T-<NN>] <Imperative summary>"
-git push origin feature/T-<NN>-<short-name>
+# Push and open the milestone PR only when every task of the milestone is committed
 ```
 
-### PR Checklist (include in every PR description)
+### Task Checklist (tick before committing; list them in the milestone PR description)
 
 ```markdown
 - [ ] Code compiles with no errors (`npm run dev` starts cleanly)
@@ -348,16 +346,14 @@ Uses `<feature>.service.js`:
 - [ ] <e.g. "Unauthenticated users are redirected to /auth">
 - [ ] <e.g. "Layout works at 375px and 1280px widths">
 
-## 7. Git Workflow & PR Checklist
+## 7. Git Workflow & Task Checklist
 
 ```bash
-git checkout main
-git pull origin main
-git checkout -b feature/T-<NN>-fe-<page>
+git checkout milestone/M<N>-<short-name>   # first task of a milestone: git checkout -b milestone/M<N>-<short-name> main
 # Make your changes
 git add .
 git commit -m "[T-<NN>] Implement <Page> page"
-git push origin feature/T-<NN>-fe-<page>
+# Push and open the milestone PR only when every task of the milestone is committed
 ```
 
 ```markdown
@@ -387,9 +383,9 @@ git push origin feature/T-<NN>-fe-<page>
 
 ## 7. Git & Review Conventions
 
-- **Branch**: `feature/T-<NN>-<short-name>` (backend) and `feature/T-<NN>-fe-<page>` (frontend). Fixes: `fix/<short-name>`.
-- **Commit**: `[T-<NN>] <Imperative summary>`. Without a task: `[FE]`, `[BE]`, `[DB]`, `[FIX]`, `[DOCS]` or `[TEST]`.
-- **One PR per task**, targeting `main`. Paste the task's PR checklist into the description.
+- **Branch**: one per milestone, `milestone/M<N>-<short-name>` (for example `milestone/M1-patients-and-queue`). Fixes after merge: `fix/<short-name>`.
+- **Commit**: one per task, `[T-<NN>] <Imperative summary>`. Without a task: `[FE]`, `[BE]`, `[DB]`, `[FIX]`, `[DOCS]` or `[TEST]`. Every task commit must leave `npm test` passing and `npm run dev` starting, so any commit can be checked out or reverted on its own. Commit tasks in dependency order.
+- **One PR per milestone**, targeting `main`, opened when all of the milestone's tasks are committed. The description lists each task (`T-<NN>`) with its checklist ticked. Merge with a merge commit or rebase, **not squash**, so the per-task commits stay in `main`. If a milestone grows too large to review (about 15 tasks or more), split it into a backend branch and a frontend branch, `milestone/M<N>a-...` and `milestone/M<N>b-...`.
 - **Never commit**: `.env`, `node_modules`, uploads, `.DS_Store`, archives (`.zip`, `.tar.gz`).
 - **Review checklist**:
   - [ ] Follows the task specification and the folder layout
@@ -408,7 +404,7 @@ git push origin feature/T-<NN>-fe-<page>
 3. **Write `MASTER_TASK_LIST.md`** (section 3) and get approval.
 4. **Write each task file** (sections 4 and 5), schema and auth first. Get approval before any implementation.
 5. **Write the README** (section 2) once the milestones are fixed. Link to `.env.example` and the task files.
-6. **Implement task by task**: one branch, one PR, ticking the acceptance criteria as you go.
+6. **Implement task by task**: one commit per task on the milestone's branch, ticking the acceptance criteria as you go. Open one PR when the milestone is complete.
 7. **Keep docs in sync**: when behaviour changes, update the task file, the README endpoint index and `.env.example` in the same PR.
 
 ## 9. Quality Bar for Any Task File

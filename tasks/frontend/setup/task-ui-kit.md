@@ -81,16 +81,14 @@ None. These components receive data through props.
 - [ ] Toasts disappear after about 3.5 seconds and leave no timers after unmount
 - [ ] No component imports Axios or reads storage directly
 
-## 7. Git Workflow & PR Checklist
+## 7. Git Workflow & Task Checklist
 
 ```bash
-git checkout main
-git pull origin main
-git checkout -b feature/T-48-fe-ui-kit
+git checkout milestone/M0-foundation   # first task of the milestone: git checkout -b milestone/M0-foundation main
 # Make your changes
 git add .
 git commit -m "[T-48] Shared UI kit and app shell"
-git push origin feature/T-48-fe-ui-kit
+# Push and open the milestone PR only when every task of the milestone is committed
 ```
 
 ```markdown

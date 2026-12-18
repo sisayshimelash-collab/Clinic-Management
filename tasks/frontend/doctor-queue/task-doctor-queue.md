@@ -80,16 +80,14 @@ Uses `useQueue` (T-18) and `src/services/visits/visits.service.js`:
 - [ ] Reception token cannot open this page (redirects to `/reception`)
 - [ ] Loading, empty, error and offline states render as in the States screen
 
-## 7. Git Workflow & PR Checklist
+## 7. Git Workflow & Task Checklist
 
 ```bash
-git checkout main
-git pull origin main
-git checkout -b feature/T-21-fe-doctor-queue
+git checkout milestone/M1-patients-and-queue   # first task of the milestone: git checkout -b milestone/M1-patients-and-queue main
 # Make your changes
 git add .
 git commit -m "[T-21] Doctor Queue Page"
-git push origin feature/T-21-fe-doctor-queue
+# Push and open the milestone PR only when every task of the milestone is committed
 ```
 
 ```markdown

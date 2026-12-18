@@ -68,16 +68,14 @@ Socket events (see T-11): `visit:created`, `visit:called`, `visit:notified`, `vi
 - [ ] Logging out disconnects the socket
 - [ ] No component other than this hook subscribes to socket events
 
-## 7. Git Workflow & PR Checklist
+## 7. Git Workflow & Task Checklist
 
 ```bash
-git checkout main
-git pull origin main
-git checkout -b feature/T-18-fe-live-queue
+git checkout milestone/M1-patients-and-queue   # first task of the milestone: git checkout -b milestone/M1-patients-and-queue main
 # Make your changes
 git add .
 git commit -m "[T-18] Socket client and live queue hook"
-git push origin feature/T-18-fe-live-queue
+# Push and open the milestone PR only when every task of the milestone is committed
 ```
 
 ```markdown

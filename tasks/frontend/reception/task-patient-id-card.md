@@ -64,16 +64,14 @@ Uses `src/services/clinic/clinic.service.js`:
 - [ ] A 60-character patient name does not overflow the card
 - [ ] Escape closes the dialog and returns focus to the button that opened it
 
-## 7. Git Workflow & PR Checklist
+## 7. Git Workflow & Task Checklist
 
 ```bash
-git checkout main
-git pull origin main
-git checkout -b feature/T-46-fe-id-card
+git checkout milestone/M1-patients-and-queue   # first task of the milestone: git checkout -b milestone/M1-patients-and-queue main
 # Make your changes
 git add .
 git commit -m "[T-46] Patient ID card print view"
-git push origin feature/T-46-fe-id-card
+# Push and open the milestone PR only when every task of the milestone is committed
 ```
 
 ```markdown
