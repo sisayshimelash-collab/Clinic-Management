@@ -1,0 +1,766 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clinic Queue Management System: Design Preview v3</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = {
+    theme: { extend: {
+      colors: { brand: { 50:'#f4f1ff',100:'#e7e0ff',200:'#d2c6ff',500:'#6c4cf7',600:'#5b3bf5',700:'#4a2bdb',800:'#3b22b0' }, title:'#7a05e6' },
+      fontFamily: { sans: ['Inter','system-ui','sans-serif'] },
+      boxShadow: { card:'0 1px 2px rgba(16,24,40,.04), 0 1px 3px rgba(16,24,40,.06)', lift:'0 10px 30px -10px rgba(91,59,245,.35)' }
+    } }
+  }
+</script>
+<style>
+  body { font-family: Inter, system-ui, sans-serif; }
+  .screen { display: none; }
+  .screen.active { display: block; }
+  .tabpanel { display: none; }
+  .tabpanel.active { display: block; }
+  svg.ic { width:1.25rem; height:1.25rem; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; flex:none; }
+  svg.ic.sm { width:1rem; height:1rem; }
+  @keyframes pulse-ring { 0%{box-shadow:0 0 0 0 rgba(217,119,6,.5)} 100%{box-shadow:0 0 0 14px rgba(217,119,6,0)} }
+  .pulse { animation: pulse-ring 1.6s infinite; }
+  @keyframes pop { from{opacity:0; transform:translateY(8px)} to{opacity:1; transform:none} }
+  .pop { animation: pop .25s ease-out; }
+  .drawer-open { position:fixed !important; display:flex !important; top:0; left:0; height:100vh !important; z-index:70; box-shadow:0 0 0 100vmax rgba(15,23,42,.45); }
+  :focus-visible { outline:2px solid #6c4cf7; outline-offset:2px; }
+  @media print {
+    .no-print { display:none !important; }
+    body.print-card .screen, body.print-card #toasts { display:none !important; }
+    body.print-card #cardModal { position:static !important; display:block !important; }
+    body.print-card #cardModal .panel { position:static !important; width:auto !important; max-width:none !important; margin:0; }
+    body.print-card #idCard { width:85.6mm !important; height:54mm !important; border-radius:3mm !important; box-shadow:none !important; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+  }
+</style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased">
+
+<!-- ============ Design preview switcher (not part of the app) ============ -->
+<div class="no-print sticky top-0 z-[80] h-10 bg-slate-900 text-slate-200 text-sm">
+  <div class="px-4 h-full flex items-center gap-2 overflow-x-auto whitespace-nowrap">
+    <span class="font-semibold mr-2">Design preview</span>
+    <button data-screen="login" class="nav px-3 py-1 rounded bg-slate-700">1. Login</button>
+    <button data-screen="reception" class="nav px-3 py-1 rounded">2. Reception</button>
+    <button data-screen="doctor" class="nav px-3 py-1 rounded">3. Doctor</button>
+    <button data-screen="profile" class="nav px-3 py-1 rounded">4. Patient profile</button>
+    <button data-screen="print" class="nav px-3 py-1 rounded">5. Prescription print</button>
+    <button data-screen="states" class="nav px-3 py-1 rounded">6. States</button>
+    <span class="ml-auto text-slate-400">Sample data only</span>
+  </div>
+</div>
+
+<!-- Toast host -->
+<div id="toasts" class="no-print fixed bottom-5 right-5 z-[90] space-y-2"></div>
+
+<!-- ============ 1. LOGIN ============ -->
+<section id="login" class="screen active">
+  <div class="min-h-[calc(100vh-40px)] grid lg:grid-cols-2">
+    <div class="hidden lg:flex relative overflow-hidden flex-col justify-between p-12 text-white bg-gradient-to-br from-brand-800 via-brand-600 to-violet-500">
+      <div class="absolute -top-24 -right-24 h-80 w-80 rounded-full bg-white/10"></div>
+      <div class="absolute -bottom-32 -left-20 h-96 w-96 rounded-full bg-white/10"></div>
+      <div class="relative flex items-center gap-3"><div class="h-11 w-11 rounded-xl bg-white/20 backdrop-blur grid place-items-center font-bold">CQ</div><span class="text-lg font-bold">Clinic Queue</span></div>
+      <div class="relative">
+        <h2 class="text-4xl font-extrabold leading-tight">From the front desk<br>to the doctor,<br>without the walk.</h2>
+        <ul class="mt-8 space-y-3 text-white/90">
+          <li class="flex items-center gap-3"><span class="h-8 w-8 rounded-lg bg-white/15 grid place-items-center" data-ic="bell"></span>Live call alerts for reception</li>
+          <li class="flex items-center gap-3"><span class="h-8 w-8 rounded-lg bg-white/15 grid place-items-center" data-ic="stetho"></span>Full patient history for the doctor</li>
+          <li class="flex items-center gap-3"><span class="h-8 w-8 rounded-lg bg-white/15 grid place-items-center" data-ic="card"></span>Payments recorded at the desk</li>
+        </ul>
+      </div>
+      <p class="relative text-sm text-white/70">© 2026 Clinic Queue Management System</p>
+    </div>
+    <div class="flex items-center justify-center p-6">
+      <div class="w-full max-w-sm">
+        <div class="lg:hidden flex items-center gap-3 mb-8"><div class="h-11 w-11 rounded-xl bg-brand-600 text-white grid place-items-center font-bold shadow-lift">CQ</div><span class="text-lg font-bold">Clinic Queue</span></div>
+        <h1 class="text-3xl font-extrabold text-title">Welcome back</h1>
+        <p class="text-slate-500 mt-1 mb-6">Sign in to continue to your workspace.</p>
+        <div role="alert" class="mb-4 flex items-start gap-2 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm px-3 py-2.5"><span data-ic="alert" data-sm></span>Wrong username or password.</div>
+        <label class="block text-sm font-medium mb-1.5" for="u">Username</label>
+        <input id="u" class="w-full mb-4 rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500" value="reception1">
+        <label class="block text-sm font-medium mb-1.5" for="p">Password</label>
+        <input id="p" type="password" class="w-full mb-6 rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500" value="password">
+        <button class="w-full rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-semibold py-3 shadow-lift transition">Sign in</button>
+        <p class="mt-5 text-xs text-center text-slate-400">Accounts are created by the developer. There is no sign-up.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 2. RECEPTION ============ -->
+<section id="reception" class="screen">
+  <div class="flex">
+    <aside data-sidebar="reception" data-active="Dashboard" class="no-print hidden md:flex"></aside>
+    <main class="flex-1 min-w-0">
+      <div data-topbar="Reception|Dashboard"></div>
+      <!-- Offline banner (hidden unless connection is lost) -->
+      <div class="hidden bg-red-600 text-white text-sm text-center py-2">Connection lost. Reconnecting… Actions are paused until it is back.</div>
+
+      <div class="px-5 lg:px-8 py-6 max-w-7xl mx-auto space-y-8">
+
+        <!-- Call alert -->
+        <div role="alert" class="rounded-2xl bg-amber-50 border border-amber-300 px-5 py-4 flex flex-wrap items-center gap-4 shadow-card">
+          <span class="pulse h-3.5 w-3.5 rounded-full bg-amber-500"></span>
+          <div><p class="font-semibold text-amber-900">Doctor is calling #12 Abebe Kebede</p><p class="text-sm text-amber-800">Please call the patient into the room, then confirm.</p></div>
+          <button data-toast="Doctor informed: #12 notified" class="ml-auto rounded-xl bg-amber-600 hover:bg-amber-700 text-white px-5 py-2.5 text-sm font-semibold">Patient Notified</button>
+        </div>
+
+        <!-- Hero -->
+        <div class="relative overflow-hidden rounded-2xl bg-gradient-to-br from-brand-700 via-brand-600 to-violet-500 text-white p-7 shadow-lift">
+          <div class="absolute -right-10 -top-16 h-56 w-56 rounded-full bg-white/10"></div>
+          <div class="absolute right-24 -bottom-20 h-48 w-48 rounded-full bg-white/10"></div>
+          <div class="relative flex flex-wrap items-center justify-between gap-6">
+            <div>
+              <p class="text-white/80 text-sm">Thursday, 18 December 2026</p>
+              <h1 class="text-3xl font-extrabold mt-1">Good morning, Selam</h1>
+              <p class="mt-2 text-white/90">3 patients are waiting. Next queue number: <b>#16</b>. 2 prescriptions are ready to print.</p>
+            </div>
+            <div class="flex flex-wrap gap-3">
+              <a href="#register" class="rounded-xl bg-white text-brand-700 font-semibold px-5 py-3 hover:bg-brand-50 inline-flex items-center gap-2"><span data-ic="userplus" data-sm></span>Register a visit</a>
+              <a href="#queue" class="rounded-xl bg-white/15 hover:bg-white/25 font-semibold px-5 py-3 inline-flex items-center gap-2"><span data-ic="list" data-sm></span>View queue</a>
+            </div>
+          </div>
+        </div>
+
+        <!-- Overview -->
+        <section>
+          <div data-section="Overview|Live counts for today. Updates as the queue changes."></div>
+          <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            <div data-stat="list|violet|Visits today|7|Since 07:30"></div>
+            <div data-stat="clock|sky|Waiting|3|Next: #13 Mulu Alemu"></div>
+            <div data-stat="bell|amber|Called / in room|1|#12 Abebe Kebede"></div>
+            <div data-stat="check|emerald|Completed|2|Average 14 min"></div>
+            <div data-stat="skip|slate|Skipped / cancelled|1|#9 skipped"></div>
+            <div data-stat="card|rose|Collected today (ETB)|3,450|7 payments, 1 voided"></div>
+          </div>
+        </section>
+
+        <!-- Quick actions -->
+        <section>
+          <div data-section="Quick Actions|The things you do most, one click away."></div>
+          <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+            <div data-action="userplus|violet|Register a visit|Search or create a patient and join the queue|#register"></div>
+            <div data-action="search|sky|Find a patient|Search by name, phone or patient number|#register"></div>
+            <div data-action="card|rose|Record a payment|Add the amount a patient paid|#" data-open="payModal"></div>
+            <div data-action="printer|emerald|Print queue|2 prescriptions sent by the doctor|#printq"></div>
+          </div>
+        </section>
+
+        <!-- Print queue: prescriptions sent by the doctor -->
+        <section id="printq" class="rounded-2xl bg-white border border-slate-200/80 shadow-card">
+          <div data-cardhead="Print queue|Prescriptions sent by the doctor"></div>
+          <ul class="divide-y divide-slate-100 text-sm">
+            <li class="px-5 py-3.5 flex flex-wrap items-center gap-3 bg-emerald-50/60">
+              <span class="h-10 w-10 rounded-xl bg-emerald-100 text-emerald-700 grid place-items-center font-extrabold">11</span>
+              <div class="flex-1 min-w-[10rem]"><p class="font-medium">Hana Girma <span class="ml-1 rounded-full bg-emerald-600 text-white px-2 py-0.5 text-[11px] font-semibold">New</span></p><p class="text-slate-500">Sent 10:48 · 2 medicines</p></div>
+              <button data-screen="print" class="rounded-xl bg-brand-600 hover:bg-brand-700 text-white px-4 py-2 font-semibold">Print</button>
+            </li>
+            <li class="px-5 py-3.5 flex flex-wrap items-center gap-3">
+              <span class="h-10 w-10 rounded-xl bg-slate-100 text-slate-600 grid place-items-center font-extrabold">10</span>
+              <div class="flex-1 min-w-[10rem]"><p class="font-medium">Kebede Lemma</p><p class="text-slate-500">Sent 10:15 · 1 medicine</p></div>
+              <button data-screen="print" class="rounded-xl bg-brand-600 hover:bg-brand-700 text-white px-4 py-2 font-semibold">Print</button>
+            </li>
+            <li class="px-5 py-3.5 flex flex-wrap items-center gap-3 text-slate-400">
+              <span class="h-10 w-10 rounded-xl bg-slate-50 grid place-items-center font-extrabold">9</span>
+              <div class="flex-1 min-w-[10rem]"><p class="font-medium">Sara Yohannes</p><p>Printed 09:40</p></div>
+              <span class="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 text-emerald-700 px-3 py-1 text-xs font-semibold">✓ Printed</span>
+              <button class="text-xs font-medium text-brand-700 hover:underline">Print again</button>
+            </li>
+          </ul>
+          <p class="px-5 py-3 border-t border-slate-100 text-xs text-slate-500">Reception sees only the prescription, and only after the doctor sends it.</p>
+        </section>
+
+        <!-- Register + queue -->
+        <section class="grid gap-6 xl:grid-cols-5">
+          <div id="register" class="xl:col-span-2 self-start rounded-2xl bg-white border border-slate-200/80 shadow-card">
+            <div data-cardhead="Register visit|Three quick steps"></div>
+            <div class="p-5 space-y-6">
+              <div>
+                <p class="flex items-center gap-2 text-sm font-semibold mb-2"><span class="h-6 w-6 rounded-full bg-brand-600 text-white grid place-items-center text-xs">1</span>Find the patient</p>
+                <div class="relative"><span class="absolute left-3 top-3 text-slate-400" data-ic="search" data-sm></span>
+                  <input class="w-full rounded-xl border border-slate-300 pl-9 pr-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-brand-500" value="Mulu" aria-label="Search by name, phone or patient number" placeholder="Name, phone or patient number"></div>
+                <ul class="mt-2 rounded-xl border border-slate-200 divide-y divide-slate-100 text-sm overflow-hidden">
+                  <li class="flex items-center gap-3 px-3 py-2.5 hover:bg-brand-50 cursor-pointer"><span class="h-9 w-9 rounded-full bg-violet-100 text-violet-700 grid place-items-center text-xs font-bold">MA</span><div class="flex-1"><p class="font-medium">Mulu Alemu</p><p class="text-slate-500">P-000231 · 0911 22 33 44 · 34 y · F</p></div><span class="text-brand-700 font-semibold">Select</span></li>
+                  <li class="flex items-center gap-3 px-3 py-2.5 hover:bg-brand-50 cursor-pointer"><span class="h-9 w-9 rounded-full bg-sky-100 text-sky-700 grid place-items-center text-xs font-bold">MB</span><div class="flex-1"><p class="font-medium">Mulugeta Bekele</p><p class="text-slate-500">P-000198 · 0922 55 66 77 · 61 y · M</p></div><span class="text-brand-700 font-semibold">Select</span></li>
+                </ul>
+              </div>
+              <div>
+                <p class="flex items-center gap-2 text-sm font-semibold mb-2"><span class="h-6 w-6 rounded-full bg-brand-600 text-white grid place-items-center text-xs">2</span>Or add a new patient</p>
+                <div class="grid grid-cols-2 gap-3">
+                  <div class="col-span-2"><label class="block text-xs font-medium text-slate-600 mb-1" for="fn">Full name <span class="text-red-600">*</span></label><input id="fn" class="w-full rounded-xl border border-slate-300 px-3 py-2.5" placeholder="e.g. Tigist Haile"></div>
+                  <div><label class="block text-xs font-medium text-slate-600 mb-1" for="age">Age (years)</label><input id="age" type="number" min="0" max="120" class="w-full rounded-xl border border-slate-300 px-3 py-2.5" placeholder="e.g. 40"></div>
+                  <div><label class="block text-xs font-medium text-slate-600 mb-1" for="bd">Birth date <span class="text-slate-400">(optional)</span></label><input id="bd" type="date" class="w-full rounded-xl border border-slate-300 px-3 py-2.5"></div>
+                  <p class="col-span-2 -mt-1 text-xs text-slate-500">Enter an age or a birth date. One of the two is required.</p>
+                  <div><label class="block text-xs font-medium text-slate-600 mb-1" for="ph">Phone</label><input id="ph" class="w-full rounded-xl border border-slate-300 px-3 py-2.5" placeholder="09…"></div>
+                  <div><label class="block text-xs font-medium text-slate-600 mb-1" for="sx">Sex</label><select id="sx" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 bg-white"><option>—</option><option>Female</option><option>Male</option></select></div>
+                </div>
+              </div>
+              <div>
+                <p class="flex items-center gap-2 text-sm font-semibold mb-2"><span class="h-6 w-6 rounded-full bg-brand-600 text-white grid place-items-center text-xs">3</span>Reason for the visit</p>
+                <input class="w-full rounded-xl border border-slate-300 px-3 py-2.5" placeholder="e.g. Fever and cough" aria-label="Reason for visit">
+              </div>
+              <button data-open="cardModal" data-toast="Visit registered: queue number #16" class="w-full rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-semibold py-3 shadow-lift transition">Register visit</button>
+            </div>
+          </div>
+
+          <div id="queue" class="xl:col-span-3 self-start rounded-2xl bg-white border border-slate-200/80 shadow-card">
+            <div data-cardhead="Today's queue|7 visits · 3 waiting"></div>
+            <div class="px-5 pt-4 flex flex-wrap gap-2 text-sm" role="group" aria-label="Filter queue">
+              <button class="chip rounded-full px-3.5 py-1.5 font-medium bg-brand-600 text-white">All <span class="opacity-70">7</span></button>
+              <button class="chip rounded-full px-3.5 py-1.5 font-medium bg-slate-100 text-slate-600 hover:bg-slate-200">Waiting <span class="opacity-70">3</span></button>
+              <button class="chip rounded-full px-3.5 py-1.5 font-medium bg-slate-100 text-slate-600 hover:bg-slate-200">Active <span class="opacity-70">1</span></button>
+              <button class="chip rounded-full px-3.5 py-1.5 font-medium bg-slate-100 text-slate-600 hover:bg-slate-200">Done <span class="opacity-70">3</span></button>
+            </div>
+            <div class="overflow-x-auto mt-3">
+              <table class="w-full text-sm">
+                <thead class="text-left text-slate-500 bg-slate-50 text-xs uppercase tracking-wide"><tr><th class="pl-5 py-2.5 w-16">No.</th><th>Patient</th><th>Status</th><th>Payment</th><th class="pr-5 text-right">Actions</th></tr></thead>
+                <tbody class="divide-y divide-slate-100">
+                  <tr class="hover:bg-slate-50"><td class="pl-5 py-3 font-extrabold text-lg">11</td>
+                    <td><div class="flex items-center gap-3"><span class="h-9 w-9 rounded-full bg-emerald-100 text-emerald-700 grid place-items-center text-xs font-bold">HG</span><div><p class="font-medium">Hana Girma</p><p class="text-xs text-slate-500">Check-up</p></div></div></td>
+                    <td><span class="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 text-emerald-700 px-2.5 py-1 text-xs font-semibold"><i class="h-1.5 w-1.5 rounded-full bg-emerald-500"></i>Completed</span></td>
+                    <td><span class="rounded-full bg-emerald-100 text-emerald-800 px-2.5 py-1 text-xs font-semibold">Paid 400 ETB</span></td>
+                    <td class="pr-5 text-right whitespace-nowrap space-x-3"><button data-open="cardModal" class="text-slate-500 font-medium hover:text-brand-700 hover:underline">Card</button><button data-open="payModal" class="text-brand-700 font-medium hover:underline">Payment</button></td></tr>
+                  <tr class="bg-amber-50/70"><td class="pl-5 py-3 font-extrabold text-lg">12</td>
+                    <td><div class="flex items-center gap-3"><span class="h-9 w-9 rounded-full bg-amber-100 text-amber-700 grid place-items-center text-xs font-bold">AK</span><div><p class="font-medium">Abebe Kebede</p><p class="text-xs text-slate-500">Chest pain</p></div></div></td>
+                    <td><span class="inline-flex items-center gap-1.5 rounded-full bg-amber-100 text-amber-800 px-2.5 py-1 text-xs font-semibold"><i class="h-1.5 w-1.5 rounded-full bg-amber-500"></i>Called</span></td>
+                    <td><span class="rounded-full bg-slate-100 text-slate-600 px-2.5 py-1 text-xs font-semibold">Not paid</span></td>
+                    <td class="pr-5 text-right whitespace-nowrap space-x-3"><button data-open="cardModal" class="text-slate-500 font-medium hover:text-brand-700 hover:underline">Card</button><button data-toast="Doctor informed: #12 notified" class="text-brand-700 font-medium hover:underline">Notified</button><button data-open="payModal" class="text-brand-700 font-medium hover:underline">Payment</button></td></tr>
+                  <tr class="hover:bg-slate-50"><td class="pl-5 py-3 font-extrabold text-lg">13</td>
+                    <td><div class="flex items-center gap-3"><span class="h-9 w-9 rounded-full bg-violet-100 text-violet-700 grid place-items-center text-xs font-bold">MA</span><div><p class="font-medium">Mulu Alemu</p><p class="text-xs text-slate-500">Fever, 3 days</p></div></div></td>
+                    <td><span class="inline-flex items-center gap-1.5 rounded-full bg-sky-50 text-sky-700 px-2.5 py-1 text-xs font-semibold"><i class="h-1.5 w-1.5 rounded-full bg-sky-500"></i>Waiting</span></td>
+                    <td><span class="rounded-full bg-emerald-100 text-emerald-800 px-2.5 py-1 text-xs font-semibold">Paid 200 ETB</span></td>
+                    <td class="pr-5 text-right whitespace-nowrap space-x-3"><button data-open="cardModal" class="text-slate-500 font-medium hover:text-brand-700 hover:underline">Card</button><button class="text-red-600 font-medium hover:underline">Cancel</button><button data-open="payModal" class="text-brand-700 font-medium hover:underline">Payment</button></td></tr>
+                  <tr class="hover:bg-slate-50"><td class="pl-5 py-3 font-extrabold text-lg">14</td>
+                    <td><div class="flex items-center gap-3"><span class="h-9 w-9 rounded-full bg-rose-100 text-rose-700 grid place-items-center text-xs font-bold">TH</span><div><p class="font-medium">Tigist Haile</p><p class="text-xs text-slate-500">Headache</p></div></div></td>
+                    <td><span class="inline-flex items-center gap-1.5 rounded-full bg-sky-50 text-sky-700 px-2.5 py-1 text-xs font-semibold"><i class="h-1.5 w-1.5 rounded-full bg-sky-500"></i>Waiting</span></td>
+                    <td><span class="rounded-full bg-slate-100 text-slate-600 px-2.5 py-1 text-xs font-semibold">Not paid</span></td>
+                    <td class="pr-5 text-right whitespace-nowrap space-x-3"><button data-open="cardModal" class="text-slate-500 font-medium hover:text-brand-700 hover:underline">Card</button><button class="text-red-600 font-medium hover:underline">Cancel</button><button data-open="payModal" class="text-brand-700 font-medium hover:underline">Payment</button></td></tr>
+                </tbody>
+              </table>
+            </div>
+            <p class="px-5 py-3 border-t border-slate-100 text-xs text-slate-500">Cancel is available only while a visit is waiting.</p>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <!-- Payment drawer -->
+  <div id="payModal" class="no-print hidden fixed inset-0 z-[75]">
+    <div data-close class="absolute inset-0 bg-slate-900/50"></div>
+    <div role="dialog" aria-modal="true" aria-labelledby="payTitle" class="pop absolute right-0 top-0 h-full w-full max-w-md bg-white shadow-2xl flex flex-col">
+      <div class="px-6 py-5 border-b border-slate-100 flex items-start justify-between">
+        <div><h3 id="payTitle" class="text-lg font-bold">Payments</h3><p class="text-sm text-slate-500">#12 Abebe Kebede · Chest pain</p></div>
+        <button data-close class="h-9 w-9 rounded-lg hover:bg-slate-100 grid place-items-center" aria-label="Close" data-ic="x"></button>
+      </div>
+      <div class="flex-1 overflow-y-auto p-6 space-y-6">
+        <div class="rounded-xl bg-brand-50 border border-brand-100 px-4 py-3 flex items-center justify-between"><span class="text-sm text-slate-600">Total paid</span><span class="text-2xl font-extrabold text-brand-700">300.00 <span class="text-sm font-semibold">ETB</span></span></div>
+        <div>
+          <p class="text-xs font-semibold uppercase tracking-wide text-slate-500 mb-2">Recorded</p>
+          <ul class="text-sm rounded-xl border border-slate-200 divide-y divide-slate-100">
+            <li class="flex items-center justify-between px-4 py-3"><div><p class="font-medium">Consultation</p><p class="text-xs text-slate-500">Cash · 10:30</p></div><div class="flex items-center gap-4"><span class="font-semibold">300.00</span><button class="text-xs text-red-600 font-medium hover:underline">Void</button></div></li>
+            <li class="flex items-center justify-between px-4 py-3 text-slate-400"><div><p class="font-medium line-through">Lab fee</p><p class="text-xs">Telebirr · 10:35</p></div><div class="flex items-center gap-2"><span class="line-through">150.00</span><span class="rounded-full bg-slate-100 px-2 py-0.5 text-xs">Voided</span></div></li>
+          </ul>
+        </div>
+        <div>
+          <p class="text-xs font-semibold uppercase tracking-wide text-slate-500 mb-2">Add payment</p>
+          <div class="space-y-3">
+            <div><label class="block text-xs font-medium text-slate-600 mb-1">Description</label><input class="w-full rounded-xl border border-slate-300 px-3 py-2.5" placeholder="e.g. Consultation fee"></div>
+            <div><label class="block text-xs font-medium text-slate-600 mb-1">Amount paid (ETB)</label><input type="number" class="w-full rounded-xl border border-slate-300 px-3 py-2.5" placeholder="0.00"></div>
+            <div><span class="block text-xs font-medium text-slate-600 mb-1">Method</span>
+              <div class="grid grid-cols-3 gap-2 text-sm" role="radiogroup">
+                <button class="rounded-xl border-2 border-brand-600 bg-brand-50 text-brand-700 font-semibold py-2.5">Cash</button>
+                <button class="rounded-xl border border-slate-300 hover:bg-slate-50 py-2.5">Telebirr</button>
+                <button class="rounded-xl border border-slate-300 hover:bg-slate-50 py-2.5">Bank</button>
+              </div></div>
+          </div>
+        </div>
+      </div>
+      <div class="p-6 border-t border-slate-100"><button data-toast="Payment recorded" data-close class="w-full rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-semibold py-3 shadow-lift">Record payment</button></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 3. DOCTOR ============ -->
+<section id="doctor" class="screen">
+  <div class="flex">
+    <aside data-sidebar="doctor" data-active="Dashboard" class="no-print hidden md:flex"></aside>
+    <main class="flex-1 min-w-0">
+      <div data-topbar="Doctor|Dashboard"></div>
+      <div class="px-5 lg:px-8 py-6 max-w-7xl mx-auto space-y-8">
+
+        <!-- Hero: now serving -->
+        <div class="relative overflow-hidden rounded-2xl bg-gradient-to-br from-brand-700 via-brand-600 to-violet-500 text-white p-7 shadow-lift">
+          <div class="absolute -right-10 -top-16 h-56 w-56 rounded-full bg-white/10"></div>
+          <div class="absolute right-24 -bottom-20 h-48 w-48 rounded-full bg-white/10"></div>
+          <div class="relative flex flex-wrap items-center justify-between gap-6">
+            <div class="flex items-center gap-5">
+              <div class="h-20 w-20 rounded-2xl bg-white/15 backdrop-blur grid place-items-center text-4xl font-extrabold">12</div>
+              <div><p class="text-white/80 text-sm">Now serving</p><h1 class="text-3xl font-extrabold">Abebe Kebede</h1><p class="text-white/90">52 y · Male · Chest pain</p></div>
+            </div>
+            <div class="flex flex-wrap gap-3">
+              <button class="rounded-xl bg-white text-brand-700 font-semibold px-6 py-3 hover:bg-brand-50">Start consultation</button>
+              <a data-screen="profile" href="#" class="rounded-xl bg-white/15 hover:bg-white/25 font-semibold px-5 py-3">Open profile →</a>
+            </div>
+          </div>
+        </div>
+
+        <section>
+          <div data-section="Overview|Today at a glance."></div>
+          <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <div data-stat="clock|sky|Waiting|3|Next: #13 Mulu Alemu"></div>
+            <div data-stat="stetho|violet|Now serving|#12|Called 10:41"></div>
+            <div data-stat="check|emerald|Completed today|2|Average 14 min"></div>
+            <div data-stat="skip|amber|Skipped|1|#9 Dawit Tesfaye"></div>
+          </div>
+        </section>
+
+        <section>
+          <div data-section="Quick Actions|Call Next is locked while a patient is active."></div>
+          <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+            <div data-action="volume|slate|Call next patient|Finish or skip the current patient first|#|disabled"></div>
+            <div data-action="stetho|violet|Continue current patient|#12 Abebe Kebede · open profile|#profile"></div>
+            <div data-action="skip|amber|Recall a skipped patient|#9 Dawit Tesfaye|#|disabled"></div>
+            <div data-action="search|sky|Find a patient|Search by name or phone|#"></div>
+          </div>
+        </section>
+
+        <section class="grid gap-6 xl:grid-cols-3">
+          <div class="xl:col-span-2 self-start rounded-2xl bg-white border border-slate-200/80 shadow-card">
+            <div data-cardhead="Current patient|Visit progress"></div>
+            <div class="p-6">
+              <div data-stepper="1"></div>
+              <div class="mt-6 flex flex-wrap items-center gap-5">
+                <span class="h-16 w-16 rounded-2xl bg-amber-100 text-amber-700 grid place-items-center text-xl font-extrabold">AK</span>
+                <div class="flex-1 min-w-[12rem]"><p class="text-xl font-bold">Abebe Kebede</p><p class="text-slate-500">52 y · Male · 0912 00 11 22</p><p class="mt-1 text-sm">Reason: <b>Chest pain</b></p></div>
+                <div class="rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm px-4 py-2.5"><b>✓ Patient notified</b><br><span class="text-xs">by reception at 10:42</span></div>
+              </div>
+              <div class="mt-5 flex items-start gap-2 rounded-xl bg-red-50 border border-red-200 text-red-800 text-sm px-4 py-3"><span data-ic="alert" data-sm></span><p><b>Allergies:</b> Penicillin, Sulfa drugs</p></div>
+              <div class="mt-6 flex flex-wrap gap-3">
+                <button class="rounded-xl bg-brand-600 hover:bg-brand-700 text-white px-6 py-3 font-semibold shadow-lift">Start consultation</button>
+                <button class="rounded-xl border border-slate-300 hover:bg-slate-50 px-5 py-3 font-semibold">Recall</button>
+                <button class="rounded-xl border border-slate-300 hover:bg-slate-50 px-5 py-3 font-semibold">Skip</button>
+              </div>
+              <p class="mt-3 text-xs text-slate-500">After <b>Start</b>, the main button becomes <b>Complete</b>.</p>
+            </div>
+          </div>
+
+          <div class="self-start space-y-6">
+            <div class="rounded-2xl bg-white border border-slate-200/80 shadow-card">
+              <div data-cardhead="Waiting|3 patients"></div>
+              <ul class="divide-y divide-slate-100 text-sm">
+                <li class="px-5 py-3.5 flex items-center gap-3"><span class="h-10 w-10 rounded-xl bg-brand-50 text-brand-700 grid place-items-center font-extrabold">13</span><div class="flex-1"><p class="font-medium">Mulu Alemu</p><p class="text-slate-500">Fever, 3 days</p></div><span class="rounded-full bg-brand-100 text-brand-700 px-2.5 py-0.5 text-xs font-semibold">Next</span></li>
+                <li class="px-5 py-3.5 flex items-center gap-3"><span class="h-10 w-10 rounded-xl bg-slate-100 text-slate-600 grid place-items-center font-extrabold">14</span><div><p class="font-medium">Tigist Haile</p><p class="text-slate-500">Headache</p></div></li>
+                <li class="px-5 py-3.5 flex items-center gap-3"><span class="h-10 w-10 rounded-xl bg-slate-100 text-slate-600 grid place-items-center font-extrabold">15</span><div><p class="font-medium">Yonas Bekele</p><p class="text-slate-500">Follow-up</p></div></li>
+              </ul>
+            </div>
+            <div class="rounded-2xl bg-white border border-slate-200/80 shadow-card">
+              <div data-cardhead="Skipped|Can be recalled"></div>
+              <div class="px-5 py-3.5 text-sm flex items-center gap-3"><span class="h-10 w-10 rounded-xl bg-amber-50 text-amber-700 grid place-items-center font-extrabold">9</span><div class="flex-1"><p class="font-medium">Dawit Tesfaye</p><p class="text-slate-500">Back pain</p></div><button disabled class="text-xs rounded-lg border border-slate-200 text-slate-400 px-2.5 py-1.5 cursor-not-allowed">Recall</button></div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+</section>
+
+<!-- ============ 4. PATIENT PROFILE ============ -->
+<section id="profile" class="screen">
+  <div class="flex">
+    <aside data-sidebar="doctor" data-active="Current patient" class="no-print hidden md:flex"></aside>
+    <main class="flex-1 min-w-0">
+      <div data-topbar="Doctor|Patients / Abebe Kebede"></div>
+      <div class="bg-red-600 text-white"><div class="px-5 lg:px-8 py-3 max-w-7xl mx-auto flex items-center gap-3"><span data-ic="alert"></span><p><span class="font-bold uppercase tracking-wide">Allergies:</span> Penicillin, Sulfa drugs</p></div></div>
+
+      <div class="px-5 lg:px-8 py-6 max-w-7xl mx-auto space-y-6">
+        <!-- Patient header -->
+        <div class="rounded-2xl bg-white border border-slate-200/80 shadow-card p-6">
+          <div class="flex flex-wrap items-center gap-5">
+            <span class="h-16 w-16 rounded-2xl bg-gradient-to-br from-brand-500 to-violet-500 text-white grid place-items-center text-xl font-extrabold">AK</span>
+            <div class="flex-1 min-w-[14rem]">
+              <h1 class="text-2xl font-extrabold text-title">Abebe Kebede</h1>
+              <div class="mt-2 flex flex-wrap gap-2 text-xs font-semibold">
+                <span class="rounded-full bg-slate-100 text-slate-700 px-3 py-1">52 years</span>
+                <span class="rounded-full bg-slate-100 text-slate-700 px-3 py-1">Male</span>
+                <span class="rounded-full bg-slate-100 text-slate-700 px-3 py-1">0912 00 11 22</span>
+                <span class="rounded-full bg-brand-100 text-brand-700 px-3 py-1 font-mono">P-000412</span>
+                <span class="rounded-full bg-rose-100 text-rose-700 px-3 py-1">Blood type O+</span>
+              </div>
+            </div>
+            <button class="rounded-xl bg-brand-600 hover:bg-brand-700 text-white px-5 py-3 font-semibold shadow-lift">Complete visit</button>
+          </div>
+          <div class="mt-6" data-stepper="2"></div>
+        </div>
+
+        <div class="grid gap-6 xl:grid-cols-3">
+          <div class="space-y-6 self-start">
+            <div class="rounded-2xl bg-white border border-slate-200/80 shadow-card">
+              <div data-cardhead="Medical info|Edited by the doctor only"></div>
+              <dl class="p-5 text-sm space-y-4">
+                <div><dt class="text-xs font-semibold uppercase tracking-wide text-slate-500">Allergies</dt><dd class="mt-1.5 flex flex-wrap gap-2"><span class="rounded-full bg-red-100 text-red-700 px-3 py-1 font-semibold">Penicillin</span><span class="rounded-full bg-red-100 text-red-700 px-3 py-1 font-semibold">Sulfa drugs</span></dd></div>
+                <div><dt class="text-xs font-semibold uppercase tracking-wide text-slate-500">Chronic conditions</dt><dd class="mt-1.5 flex flex-wrap gap-2"><span class="rounded-full bg-amber-100 text-amber-800 px-3 py-1 font-semibold">Hypertension</span><span class="rounded-full bg-amber-100 text-amber-800 px-3 py-1 font-semibold">Type 2 diabetes</span></dd></div>
+              </dl>
+              <div class="px-5 pb-5"><button class="text-sm text-brand-700 font-semibold hover:underline">Edit medical info</button></div>
+            </div>
+
+            <div class="rounded-2xl bg-white border border-slate-200/80 shadow-card">
+              <div data-cardhead="Visit history|Newest first"></div>
+              <ol class="p-5 text-sm">
+                <li class="relative pl-7 pb-5 border-l-2 border-brand-200 ml-2"><span class="absolute -left-[9px] top-0.5 h-4 w-4 rounded-full bg-brand-600 ring-4 ring-brand-100"></span><p class="font-semibold">18 Dec 2026 <span class="text-xs font-medium text-brand-700">· today</span></p><p class="text-slate-500">Chest pain</p></li>
+                <li class="relative pl-7 pb-5 border-l-2 border-slate-200 ml-2 cursor-pointer"><span class="absolute -left-[9px] top-0.5 h-4 w-4 rounded-full bg-white border-2 border-slate-300"></span><p class="font-semibold">02 Oct 2026</p><p class="text-slate-500">Blood pressure follow-up</p><p class="mt-1.5 flex gap-1.5 text-[11px] font-semibold"><span class="rounded bg-slate-100 px-1.5 py-0.5">Notes</span><span class="rounded bg-slate-100 px-1.5 py-0.5">Rx</span><span class="rounded bg-slate-100 px-1.5 py-0.5">1 lab</span><span class="rounded bg-slate-100 px-1.5 py-0.5">1 file</span></p></li>
+                <li class="relative pl-7 border-l-2 border-transparent ml-2 cursor-pointer"><span class="absolute -left-[9px] top-0.5 h-4 w-4 rounded-full bg-white border-2 border-slate-300"></span><p class="font-semibold">11 Jun 2026</p><p class="text-slate-500">Dizziness</p><p class="mt-1.5 flex gap-1.5 text-[11px] font-semibold"><span class="rounded bg-slate-100 px-1.5 py-0.5">Notes</span><span class="rounded bg-slate-100 px-1.5 py-0.5">Rx</span></p></li>
+              </ol>
+            </div>
+          </div>
+
+          <div class="xl:col-span-2 self-start rounded-2xl bg-white border border-slate-200/80 shadow-card">
+            <div role="tablist" class="flex gap-1 px-4 pt-3 border-b border-slate-200 text-sm overflow-x-auto">
+              <button role="tab" data-tab="notes" class="ptab px-4 py-2.5 font-semibold border-b-2 border-brand-600 text-brand-700">Notes</button>
+              <button role="tab" data-tab="rx" class="ptab px-4 py-2.5 font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800">Prescriptions <span class="ml-1 rounded-full bg-slate-100 px-1.5 text-xs">2</span></button>
+              <button role="tab" data-tab="labs" class="ptab px-4 py-2.5 font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800">Labs <span class="ml-1 rounded-full bg-slate-100 px-1.5 text-xs">2</span></button>
+              <button role="tab" data-tab="files" class="ptab px-4 py-2.5 font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800">Files <span class="ml-1 rounded-full bg-slate-100 px-1.5 text-xs">2</span></button>
+            </div>
+
+            <div id="tab-notes" class="tabpanel active p-6 space-y-5">
+              <div class="flex items-center justify-between"><span class="font-semibold">Visit notes · today</span><span class="inline-flex items-center gap-1.5 text-sm text-emerald-700"><span data-ic="check" data-sm></span>Saved 10:51</span></div>
+              <div><label class="block text-sm font-medium mb-1.5">Symptoms</label><textarea rows="3" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5">Chest tightness on exertion for two days. No fever.</textarea></div>
+              <div><label class="block text-sm font-medium mb-1.5">Findings</label><textarea rows="3" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5">BP 150/95. Heart sounds normal. Lungs clear.</textarea></div>
+              <div><label class="block text-sm font-medium mb-1.5">Advice</label><textarea rows="3" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5" placeholder="Advice to the patient…"></textarea></div>
+              <p class="text-xs text-slate-500">Notes are optional. A visit can be completed with none.</p>
+            </div>
+
+            <div id="tab-rx" class="tabpanel p-6 space-y-5">
+              <div class="flex items-center justify-between"><span class="font-semibold">Medicines · today</span><button class="text-sm rounded-xl border border-brand-500 text-brand-700 px-3.5 py-2 font-semibold hover:bg-brand-50">+ Add medicine</button></div>
+              <div class="rounded-xl bg-brand-50 border border-brand-100 p-4 flex flex-wrap items-center gap-3">
+                <div class="flex-1 min-w-[12rem]"><p class="text-sm font-semibold">Give the prescription to the patient</p><p class="text-xs text-slate-600">Print it here, or send it to reception's print queue if the clinic has one printer.</p><p class="mt-1.5 inline-flex items-center gap-1.5 rounded-full bg-emerald-100 text-emerald-800 px-2.5 py-0.5 text-xs font-semibold">✓ Sent to reception 10:48 · not printed yet</p></div>
+                <button data-screen="print" class="rounded-xl border border-slate-300 bg-white hover:bg-slate-50 px-4 py-2.5 text-sm font-semibold">Print</button>
+                <button data-toast="Prescription sent to reception's print queue" class="rounded-xl bg-brand-600 hover:bg-brand-700 text-white px-4 py-2.5 text-sm font-semibold shadow-lift">Send to reception</button>
+              </div>
+              <div class="rounded-xl border border-slate-200 divide-y divide-slate-100 text-sm">
+                <div class="p-4 flex justify-between gap-4"><div class="flex gap-3"><span class="h-9 w-9 rounded-lg bg-emerald-100 text-emerald-700 grid place-items-center font-bold">Rx</span><div><p class="font-semibold">Amlodipine 5 mg</p><p class="text-slate-500">1 tablet · once daily · 30 days</p><p class="text-slate-500">Take in the morning</p></div></div><button class="text-brand-700 font-medium hover:underline self-start">Edit</button></div>
+                <div class="p-4 flex justify-between gap-4"><div class="flex gap-3"><span class="h-9 w-9 rounded-lg bg-emerald-100 text-emerald-700 grid place-items-center font-bold">Rx</span><div><p class="font-semibold">Aspirin 75 mg</p><p class="text-slate-500">1 tablet · once daily · 30 days</p></div></div><button class="text-brand-700 font-medium hover:underline self-start">Edit</button></div>
+              </div>
+              <div class="rounded-xl bg-slate-50 border border-slate-200 p-4">
+                <p class="text-xs font-semibold uppercase tracking-wide text-slate-500 mb-3">New medicine</p>
+                <div class="grid sm:grid-cols-4 gap-3 text-sm">
+                  <input class="rounded-xl border border-slate-300 bg-white px-3 py-2.5 sm:col-span-4" placeholder="Medicine">
+                  <input class="rounded-xl border border-slate-300 bg-white px-3 py-2.5" placeholder="Dosage">
+                  <input class="rounded-xl border border-slate-300 bg-white px-3 py-2.5" placeholder="Frequency">
+                  <input class="rounded-xl border border-slate-300 bg-white px-3 py-2.5" placeholder="Duration">
+                  <input class="rounded-xl border border-slate-300 bg-white px-3 py-2.5" placeholder="Instructions">
+                </div>
+              </div>
+            </div>
+
+            <div id="tab-labs" class="tabpanel p-6 space-y-5">
+              <div class="flex items-center justify-between"><span class="font-semibold">Lab tests</span><button class="text-sm rounded-xl border border-brand-500 text-brand-700 px-3.5 py-2 font-semibold hover:bg-brand-50">+ Request test</button></div>
+              <div class="rounded-xl border border-slate-200 divide-y divide-slate-100 text-sm">
+                <div class="p-4 flex items-center justify-between gap-4"><div><p class="font-semibold">ECG</p><p class="text-slate-500">Result: sinus rhythm, no acute changes</p></div><span class="rounded-full bg-emerald-100 text-emerald-800 px-3 py-1 text-xs font-semibold">Completed</span></div>
+                <div class="p-4 flex items-center justify-between gap-4"><div><p class="font-semibold">Fasting blood sugar</p><p class="text-slate-500">Waiting for result</p></div><div class="flex items-center gap-3"><button class="text-brand-700 font-medium hover:underline">Record result</button><span class="rounded-full bg-sky-100 text-sky-800 px-3 py-1 text-xs font-semibold">Requested</span></div></div>
+              </div>
+            </div>
+
+            <div id="tab-files" class="tabpanel p-6 space-y-5">
+              <div class="rounded-2xl border-2 border-dashed border-slate-300 bg-slate-50 p-8 text-center text-sm text-slate-500"><span class="mx-auto mb-2 block h-12 w-12 rounded-xl bg-brand-100 text-brand-600 grid place-items-center" data-ic="file"></span><p class="font-semibold text-slate-700">Drop a file here or choose one</p><p>PDF, JPG or PNG · up to 10 MB</p><button class="mt-3 rounded-xl bg-brand-600 hover:bg-brand-700 text-white px-5 py-2.5 font-semibold">Choose file</button></div>
+              <div class="flex items-start gap-2 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm px-3.5 py-2.5"><span data-ic="alert" data-sm></span>scan.docx was not uploaded: only PDF, JPG and PNG are allowed.</div>
+              <ul class="rounded-xl border border-slate-200 divide-y divide-slate-100 text-sm">
+                <li class="p-4 flex items-center justify-between"><div class="flex items-center gap-3"><span class="h-9 w-9 rounded-lg bg-rose-100 text-rose-700 grid place-items-center text-xs font-bold">PDF</span><div><p class="font-semibold">ecg-report.pdf</p><p class="text-xs text-slate-500">1.2 MB · attached to ECG</p></div></div><button class="text-brand-700 font-medium hover:underline">Download</button></li>
+                <li class="p-4 flex items-center justify-between"><div class="flex items-center gap-3"><span class="h-9 w-9 rounded-lg bg-sky-100 text-sky-700 grid place-items-center text-xs font-bold">JPG</span><div><p class="font-semibold">chest-xray.jpg</p><p class="text-xs text-slate-500">3.4 MB · attached to visit</p></div></div><button class="text-brand-700 font-medium hover:underline">Download</button></li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+</section>
+
+<!-- ============ 5. PRESCRIPTION PRINT ============ -->
+<section id="print" class="screen">
+  <div class="mx-auto max-w-2xl p-4">
+    <div class="no-print mb-4 flex justify-between items-center gap-4">
+      <p class="text-sm text-slate-500">The doctor prints this from the Prescriptions tab. Reception prints the same sheet from the Print queue after the doctor sends it, and sees the prescription only: no notes, labs or files.</p>
+      <button class="rounded-xl bg-brand-600 text-white px-5 py-2.5 text-sm font-semibold" onclick="window.print()">Print</button>
+    </div>
+    <div class="bg-white border border-slate-200 shadow-card p-10">
+      <div class="flex justify-between border-b-2 border-slate-800 pb-4"><div><h2 class="text-xl font-extrabold">Clinic Name</h2><p class="text-sm text-slate-500">Address · Phone</p></div><p class="text-sm text-right">Date: 18 Dec 2026<br>Visit No. 12</p></div>
+      <p class="mt-4 text-sm"><b>Patient:</b> Abebe Kebede · 52 y · Male</p>
+      <p class="mt-4 text-3xl font-serif">℞</p>
+      <table class="w-full mt-2 text-sm">
+        <thead class="text-left border-b border-slate-300"><tr><th class="py-1.5">Medicine</th><th>Dosage</th><th>Frequency</th><th>Duration</th></tr></thead>
+        <tbody class="divide-y divide-slate-100">
+          <tr><td class="py-2.5">Amlodipine 5 mg<p class="text-xs text-slate-500">Take in the morning</p></td><td>1 tablet</td><td>Once daily</td><td>30 days</td></tr>
+          <tr><td class="py-2.5">Aspirin 75 mg</td><td>1 tablet</td><td>Once daily</td><td>30 days</td></tr>
+        </tbody>
+      </table>
+      <div class="mt-16 text-sm text-right"><div class="inline-block border-t border-slate-400 pt-1 px-6">Doctor's signature</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 6. STATES ============ -->
+<section id="states" class="screen">
+  <div class="mx-auto max-w-6xl p-6 space-y-6">
+    <div><h1 class="text-3xl font-extrabold text-title">UI states</h1><p class="text-slate-500 mt-1">Every screen needs these. They are shown here once and reused across pages.</p></div>
+    <div class="grid gap-6 md:grid-cols-2">
+      <div class="rounded-2xl bg-white border border-slate-200/80 shadow-card p-5">
+        <p class="text-xs font-semibold uppercase tracking-wide text-slate-500 mb-3">Loading</p>
+        <div class="animate-pulse space-y-3">
+          <div class="flex items-center gap-3"><div class="h-9 w-9 rounded-full bg-slate-200"></div><div class="flex-1 space-y-2"><div class="h-3 w-1/2 rounded bg-slate-200"></div><div class="h-3 w-1/3 rounded bg-slate-100"></div></div><div class="h-6 w-16 rounded-full bg-slate-200"></div></div>
+          <div class="flex items-center gap-3"><div class="h-9 w-9 rounded-full bg-slate-200"></div><div class="flex-1 space-y-2"><div class="h-3 w-2/5 rounded bg-slate-200"></div><div class="h-3 w-1/4 rounded bg-slate-100"></div></div><div class="h-6 w-16 rounded-full bg-slate-200"></div></div>
+          <div class="flex items-center gap-3"><div class="h-9 w-9 rounded-full bg-slate-200"></div><div class="flex-1 space-y-2"><div class="h-3 w-3/5 rounded bg-slate-200"></div><div class="h-3 w-1/3 rounded bg-slate-100"></div></div><div class="h-6 w-16 rounded-full bg-slate-200"></div></div>
+        </div>
+      </div>
+      <div class="rounded-2xl bg-white border border-slate-200/80 shadow-card p-5">
+        <p class="text-xs font-semibold uppercase tracking-wide text-slate-500 mb-3">Empty queue</p>
+        <div class="text-center py-6"><span class="mx-auto h-14 w-14 rounded-2xl bg-brand-50 text-brand-600 grid place-items-center" data-ic="inbox"></span><p class="mt-3 font-semibold">No visits yet today</p><p class="text-sm text-slate-500">Registered patients will appear here.</p><button class="mt-4 rounded-xl bg-brand-600 text-white px-5 py-2.5 text-sm font-semibold">Register a visit</button></div>
+      </div>
+      <div class="rounded-2xl bg-white border border-slate-200/80 shadow-card p-5">
+        <p class="text-xs font-semibold uppercase tracking-wide text-slate-500 mb-3">Error with retry</p>
+        <div class="text-center py-6"><span class="mx-auto h-14 w-14 rounded-2xl bg-red-50 text-red-600 grid place-items-center" data-ic="alert"></span><p class="mt-3 font-semibold">Could not load the queue</p><p class="text-sm text-slate-500">Check the connection and try again.</p><button class="mt-4 rounded-xl border border-slate-300 px-5 py-2.5 text-sm font-semibold hover:bg-slate-50">Try again</button></div>
+      </div>
+      <div class="rounded-2xl bg-white border border-slate-200/80 shadow-card p-5 space-y-4">
+        <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Connection and saving</p>
+        <div class="rounded-xl bg-red-600 text-white text-sm px-4 py-2.5 flex items-center gap-2"><span data-ic="wifioff" data-sm></span>Connection lost. Reconnecting… Actions are paused.</div>
+        <div class="flex flex-wrap gap-3 text-sm">
+          <span class="inline-flex items-center gap-1.5 rounded-full bg-slate-100 text-slate-600 px-3 py-1.5">Saving…</span>
+          <span class="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 text-emerald-700 px-3 py-1.5"><span data-ic="check" data-sm></span>Saved 10:51</span>
+          <span class="inline-flex items-center gap-1.5 rounded-full bg-red-50 text-red-700 px-3 py-1.5"><span data-ic="alert" data-sm></span>Not saved · Retry</span>
+        </div>
+        <div class="flex flex-wrap gap-3"><button data-toast="Visit registered: queue number #16" class="rounded-xl border border-slate-300 px-4 py-2 text-sm font-semibold hover:bg-slate-50">Show success toast</button><button data-toast="Could not reach the server" data-toast-error class="rounded-xl border border-slate-300 px-4 py-2 text-sm font-semibold hover:bg-slate-50">Show error toast</button></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Patient ID card dialog (business-card size 85.6 x 54 mm) -->
+<div id="cardModal" class="hidden fixed inset-0 z-[75]">
+  <div data-close class="no-print absolute inset-0 bg-slate-900/60"></div>
+  <div class="absolute inset-0 grid place-items-center p-4 pointer-events-none">
+    <div role="dialog" aria-modal="true" aria-labelledby="cardTitle" class="panel pop pointer-events-auto w-full max-w-md">
+      <div class="no-print mb-3 flex items-center justify-between text-white"><h3 id="cardTitle" class="font-bold text-lg">Visit registered</h3><button data-close class="h-9 w-9 rounded-lg hover:bg-white/10 grid place-items-center" aria-label="Close" data-ic="x"></button></div>
+      <div class="no-print mb-4 rounded-xl bg-white px-4 py-3 flex items-center justify-between shadow-card">
+        <div><p class="text-xs font-semibold uppercase tracking-widest text-slate-500">Queue number today</p><p class="text-sm text-slate-600">Mulu Alemu · call by name or number</p></div>
+        <span class="text-5xl font-extrabold text-brand-700 leading-none">16</span>
+      </div>
+
+      <!-- The card -->
+      <div id="idCard" class="relative flex aspect-[85.6/54] w-full overflow-hidden rounded-2xl bg-white shadow-2xl">
+        <div class="w-[38%] bg-gradient-to-b from-brand-700 via-brand-600 to-violet-500 text-white p-4 flex flex-col">
+          <div class="h-9 w-9 rounded-lg bg-white/20 grid place-items-center text-sm font-bold">CQ</div>
+          <p class="mt-3 text-[13px] font-extrabold leading-tight">Clinic Name</p>
+          <div class="mt-auto space-y-1 text-[9.5px] leading-snug text-white/90">
+            <p>Street Name, City<br>Region, Ethiopia</p>
+            <p class="font-semibold">+251 000 000 000</p>
+          </div>
+        </div>
+        <div class="flex-1 p-4 flex flex-col">
+          <p class="text-[9px] font-semibold uppercase tracking-[.2em] text-slate-400">Patient ID card</p>
+          <p class="mt-2 font-mono text-[26px] font-extrabold tracking-wider text-brand-700 leading-none">P-000231</p>
+          <p class="mt-3 text-[15px] font-bold text-slate-900 leading-tight">Mulu Alemu</p>
+          <p class="mt-auto text-[9px] leading-snug text-slate-500">Please bring this card on every visit.<br>If found, call the clinic.</p>
+        </div>
+      </div>
+
+      <div class="no-print mt-4 flex gap-3">
+        <button data-close class="flex-1 rounded-xl bg-white/15 hover:bg-white/25 text-white font-semibold py-3">Done</button>
+        <button onclick="printCard()" class="flex-1 rounded-xl bg-white text-brand-700 hover:bg-brand-50 font-semibold py-3 inline-flex items-center justify-center gap-2" data-ic="printer"><span>Print ID card</span></button>
+      </div>
+      <p class="no-print mt-3 text-center text-xs text-white/70">Print on card stock (85.6 × 54 mm). Returning patients only need a reprint if they lost the card.</p>
+    </div>
+  </div>
+</div>
+
+<script>
+  function printCard(){
+    const st = document.createElement('style'); st.textContent = '@page { size: 85.6mm 54mm; margin: 0 }';
+    document.head.appendChild(st); document.body.classList.add('print-card');
+    window.print();
+    document.body.classList.remove('print-card'); st.remove();
+  }
+  // ---------- Icons (Lucide-style paths) ----------
+  const ICONS = {
+    dash:'<rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/>',
+    userplus:'<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" x2="19" y1="8" y2="14"/><line x1="22" x2="16" y1="11" y2="11"/>',
+    list:'<line x1="8" x2="21" y1="6" y2="6"/><line x1="8" x2="21" y1="12" y2="12"/><line x1="8" x2="21" y1="18" y2="18"/><line x1="3" x2="3.01" y1="6" y2="6"/><line x1="3" x2="3.01" y1="12" y2="12"/><line x1="3" x2="3.01" y1="18" y2="18"/>',
+    card:'<rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/>',
+    printer:'<polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect width="12" height="8" x="6" y="14"/>',
+    search:'<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
+    clock:'<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>',
+    bell:'<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',
+    stetho:'<path d="M11 2v2"/><path d="M5 2v2"/><path d="M5 3H4a2 2 0 0 0-2 2v4a6 6 0 0 0 12 0V5a2 2 0 0 0-2-2h-1"/><path d="M8 15a6 6 0 0 0 12 0v-3"/><circle cx="20" cy="10" r="2"/>',
+    check:'<polyline points="20 6 9 17 4 12"/>',
+    volume:'<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>',
+    skip:'<polygon points="5 4 15 12 5 20 5 4"/><line x1="19" x2="19" y1="5" y2="19"/>',
+    refresh:'<path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/>',
+    logout:'<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/>',
+    menu:'<line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="18" y2="18"/>',
+    alert:'<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/>',
+    inbox:'<polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/>',
+    wifi:'<path d="M5 13a10 10 0 0 1 14 0"/><path d="M8.5 16.5a5 5 0 0 1 7 0"/><path d="M2 8.82a15 15 0 0 1 20 0"/><line x1="12" x2="12.01" y1="20" y2="20"/>',
+    wifioff:'<line x1="2" x2="22" y1="2" y2="22"/><path d="M8.5 16.5a5 5 0 0 1 7 0"/><path d="M2 8.82a15 15 0 0 1 4.17-2.65"/><path d="M10.66 5c4.01-.36 8.14.9 11.34 3.76"/><path d="M16.85 11.25a10 10 0 0 1 2.22 1.68"/><path d="M5 13a10 10 0 0 1 5.24-2.76"/><line x1="12" x2="12.01" y1="20" y2="20"/>',
+    file:'<path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/><line x1="16" x2="8" y1="13" y2="13"/><line x1="16" x2="8" y1="17" y2="17"/>',
+    x:'<line x1="18" x2="6" y1="6" y2="18"/><line x1="6" x2="18" y1="6" y2="18"/>'
+  };
+  const icon = (n, sm) => `<svg class="ic${sm?' sm':''}" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n]||''}</svg>`;
+  const TONE = {
+    violet:'bg-violet-100 text-violet-600', sky:'bg-sky-100 text-sky-600', amber:'bg-amber-100 text-amber-600',
+    emerald:'bg-emerald-100 text-emerald-600', rose:'bg-rose-100 text-rose-600', slate:'bg-slate-100 text-slate-500'
+  };
+
+  // ---------- Sidebar ----------
+  const MENU = {
+    reception: { name:'Selam T.', role:'Reception', groups:[
+      ['Main', [['dash','Dashboard']]],
+      ['Work', [['userplus','Register visit'],['list',"Today's queue"],['card','Payments'],['printer','Print queue']]]
+    ]},
+    doctor: { name:'Dr. Daniel M.', role:'Doctor', groups:[
+      ['Main', [['dash','Dashboard']]],
+      ['Patients', [['stetho','Current patient'],['search','Find patient']]]
+    ]}
+  };
+  document.querySelectorAll('[data-sidebar]').forEach(el=>{
+    const m = MENU[el.dataset.sidebar], active = el.dataset.active;
+    el.classList.add('w-64','shrink-0','flex-col','bg-white','border-r','border-slate-200','sticky','top-10','h-[calc(100vh-40px)]','side');
+    el.innerHTML = `
+      <div class="flex items-center gap-3 px-5 py-5">
+        <div class="h-11 w-11 rounded-xl bg-brand-600 text-white grid place-items-center font-bold shadow-lift">CQ</div>
+        <div><p class="font-extrabold leading-tight">Clinic Queue</p><p class="text-[11px] tracking-widest text-slate-500 uppercase">${m.role} panel</p></div>
+      </div>
+      <nav class="flex-1 overflow-y-auto px-3 pb-3 space-y-5">
+        ${m.groups.map(([g,items])=>`<div><p class="px-3 mb-1.5 text-[11px] font-semibold uppercase tracking-widest text-slate-400">${g}</p><div class="space-y-1">
+          ${items.map(([ic,l])=>`<a href="#" class="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm ${l===active?'bg-brand-600 text-white shadow-lift font-semibold':'text-slate-600 hover:bg-slate-100 hover:text-slate-900'}">${icon(ic)}${l}</a>`).join('')}</div></div>`).join('')}
+      </nav>
+      <div class="m-3 rounded-2xl bg-slate-50 border border-slate-200 p-3 flex items-center gap-3">
+        <div class="h-10 w-10 rounded-full bg-brand-600 text-white grid place-items-center text-sm font-bold">${m.name.replace('Dr. ','').split(' ').map(w=>w[0]).join('')}</div>
+        <div class="min-w-0 flex-1"><p class="text-sm font-semibold truncate">${m.name}</p><p class="text-[11px] uppercase tracking-wider text-slate-500">${m.role}</p></div>
+        <button class="h-9 w-9 rounded-lg text-slate-400 hover:bg-white hover:text-slate-800 grid place-items-center" title="Log out" aria-label="Log out">${icon('logout')}</button>
+      </div>`;
+  });
+
+  // ---------- Top bar ----------
+  document.querySelectorAll('[data-topbar]').forEach(el=>{
+    const [role,crumb] = el.dataset.topbar.split('|');
+    el.className = 'no-print sticky top-10 z-30 bg-white/85 backdrop-blur border-b border-slate-200';
+    el.innerHTML = `<div class="px-5 lg:px-8 h-16 max-w-7xl mx-auto flex items-center gap-3">
+      <button class="menu md:hidden h-10 w-10 rounded-xl border border-slate-200 grid place-items-center" aria-label="Open menu">${icon('menu')}</button>
+      <nav class="text-sm text-slate-500 hidden sm:block" aria-label="Breadcrumb">${role} <span class="mx-1 text-slate-300">/</span> <span class="font-semibold text-slate-800">${crumb}</span></nav>
+      <div class="relative ml-auto hidden lg:block w-72"><span class="absolute left-3 top-2.5 text-slate-400">${icon('search',1)}</span><input class="w-full rounded-xl border border-slate-200 bg-slate-50 pl-9 pr-3 py-2 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500" placeholder="Name, phone or patient number" aria-label="Search patients"></div>
+      <span class="ml-auto lg:ml-0 inline-flex items-center gap-1.5 rounded-full bg-emerald-50 text-emerald-700 px-3 py-1.5 text-xs font-semibold" title="Real-time connection"><i class="h-2 w-2 rounded-full bg-emerald-500"></i>Live</span>
+      <button class="mute inline-flex items-center gap-2 text-sm rounded-xl border border-slate-200 bg-white px-3 py-2 hover:bg-slate-50" aria-pressed="false" style="${role==='Reception'?'':'display:none'}">${icon('bell',1)}<span>Sound on</span></button>
+      <button class="h-10 w-10 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 grid place-items-center" aria-label="Refresh">${icon('refresh',1)}</button>
+    </div>`;
+  });
+
+  // ---------- Section headings, card headers ----------
+  document.querySelectorAll('[data-section]').forEach(el=>{
+    const [t,d] = el.dataset.section.split('|');
+    el.className = 'mb-4';
+    el.innerHTML = `<h2 class="flex items-center gap-2 text-lg font-extrabold"><span class="h-5 w-1 rounded bg-title"></span>${t}</h2><p class="text-sm text-slate-500 mt-0.5 ml-3">${d}</p>`;
+  });
+  document.querySelectorAll('[data-cardhead]').forEach(el=>{
+    const [t,d] = el.dataset.cardhead.split('|');
+    el.className = 'px-5 py-4 border-b border-slate-100 flex items-center justify-between gap-3';
+    el.innerHTML = `<h3 class="font-bold">${t}</h3><span class="text-sm text-slate-500">${d}</span>`;
+  });
+
+  // ---------- Stat tiles ----------
+  document.querySelectorAll('[data-stat]').forEach(el=>{
+    const [ic,tone,label,val,hint] = el.dataset.stat.split('|');
+    el.className = 'flex items-center gap-4 bg-white rounded-2xl border border-slate-200/80 shadow-card p-5 hover:shadow-md transition';
+    el.innerHTML = `<div class="h-14 w-14 rounded-2xl grid place-items-center shadow-md ${TONE[tone]}">${icon(ic)}</div>
+      <div class="min-w-0"><p class="text-xs font-semibold uppercase tracking-wide text-slate-500">${label}</p><p class="text-3xl font-extrabold text-slate-900 leading-tight">${val}</p><p class="text-xs text-slate-500 truncate">${hint||''}</p></div>`;
+  });
+
+  // ---------- Quick action cards ----------
+  document.querySelectorAll('[data-action]').forEach(el=>{
+    const [ic,tone,title,desc,href,dis] = el.dataset.action.split('|');
+    const off = dis==='disabled', open = el.dataset.open;
+    el.outerHTML = `<a href="${href}" ${href==='#profile'?'data-screen="profile"':''} ${open?`data-open="${open}"`:''} ${off?'aria-disabled="true" tabindex="-1"':''}
+      class="group flex items-start gap-4 bg-white rounded-2xl border border-slate-200/80 shadow-card p-5 transition ${off?'opacity-55 cursor-not-allowed':'hover:-translate-y-0.5 hover:border-brand-500 hover:shadow-lift'}">
+      <div class="h-12 w-12 rounded-xl grid place-items-center shadow-md ${TONE[tone]}">${icon(ic)}</div>
+      <div class="flex-1"><p class="font-bold text-slate-900">${title}</p><p class="text-sm text-slate-500 mt-0.5">${desc}</p></div>
+      ${off?'':`<span class="text-slate-300 group-hover:text-brand-600 transition">→</span>`}</a>`;
+  });
+
+  // ---------- Visit state stepper ----------
+  const STEPS = ['Waiting','Called','In consultation','Completed'];
+  document.querySelectorAll('[data-stepper]').forEach(el=>{
+    const cur = +el.dataset.stepper;
+    el.innerHTML = `<ol class="flex items-center">${STEPS.map((s,i)=>{
+      const done = i<cur, now = i===cur;
+      return `<li class="flex items-center ${i<STEPS.length-1?'flex-1':''}">
+        <span class="flex items-center gap-2">
+          <span class="h-8 w-8 rounded-full grid place-items-center text-xs font-bold ${done?'bg-brand-600 text-white':now?'bg-white text-brand-700 ring-2 ring-brand-600':'bg-slate-100 text-slate-400'}">${done?icon('check',1):i+1}</span>
+          <span class="hidden sm:inline text-sm ${now?'font-bold text-slate-900':done?'font-medium text-slate-700':'text-slate-400'}">${s}</span></span>
+        ${i<STEPS.length-1?`<span class="mx-3 h-0.5 flex-1 rounded ${done?'bg-brand-600':'bg-slate-200'}"></span>`:''}</li>`;}).join('')}</ol>`;
+  });
+
+  // ---------- Inline icon placeholders ----------
+  document.querySelectorAll('[data-ic]').forEach(el=>{ el.insertAdjacentHTML('afterbegin', icon(el.dataset.ic, el.hasAttribute('data-sm'))); });
+
+  // ---------- Preview screen switching ----------
+  function show(id){
+    document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('active', s.id===id));
+    document.querySelectorAll('.nav').forEach(b=>b.classList.toggle('bg-slate-700', b.dataset.screen===id));
+    document.querySelectorAll('.side').forEach(s=>s.classList.remove('drawer-open'));
+    window.scrollTo(0,0);
+  }
+  document.addEventListener('click',e=>{
+    const go = e.target.closest('[data-screen]');
+    if(go){ e.preventDefault(); show(go.dataset.screen); return; }
+    const op = e.target.closest('[data-open]');
+    if(op){ e.preventDefault(); document.getElementById(op.dataset.open).classList.remove('hidden'); }
+    if(e.target.closest('[data-close]')) e.target.closest('[id$="Modal"]').classList.add('hidden');
+    const t = e.target.closest('[data-toast]');
+    if(t) toast(t.dataset.toast, t.hasAttribute('data-toast-error'));
+    const menu = e.target.closest('.menu');
+    if(menu){ menu.closest('section').querySelector('.side').classList.toggle('drawer-open'); }
+    else if(!e.target.closest('.side')) document.querySelectorAll('.side').forEach(s=>s.classList.remove('drawer-open'));
+  });
+  document.addEventListener('keydown',e=>{ if(e.key==='Escape') document.querySelectorAll('[id$="Modal"]').forEach(m=>m.classList.add('hidden')); });
+
+  // ---------- Profile tabs ----------
+  document.querySelectorAll('.ptab').forEach(t=>t.addEventListener('click',()=>{
+    document.querySelectorAll('.ptab').forEach(x=>{
+      const on = x===t;
+      x.classList.toggle('border-brand-600',on); x.classList.toggle('text-brand-700',on);
+      x.classList.toggle('border-transparent',!on); x.classList.toggle('text-slate-500',!on);
+    });
+    document.querySelectorAll('.tabpanel').forEach(p=>p.classList.toggle('active', p.id==='tab-'+t.dataset.tab));
+  }));
+
+  // ---------- Mute toggle ----------
+  document.querySelectorAll('.mute').forEach(b=>b.addEventListener('click',()=>{
+    const m = b.getAttribute('aria-pressed')==='true';
+    b.setAttribute('aria-pressed', String(!m));
+    b.querySelector('span').textContent = m ? 'Sound on' : 'Muted';
+  }));
+
+  // ---------- Filter chips ----------
+  document.querySelectorAll('.chip').forEach(c=>c.addEventListener('click',()=>{
+    document.querySelectorAll('.chip').forEach(x=>{
+      const on = x===c;
+      x.classList.toggle('bg-brand-600',on); x.classList.toggle('text-white',on);
+      x.classList.toggle('bg-slate-100',!on); x.classList.toggle('text-slate-600',!on);
+    });
+  }));
+
+  // ---------- Toasts ----------
+  function toast(msg, err){
+    const d = document.createElement('div');
+    d.className = `pop flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium text-white shadow-2xl ${err?'bg-red-600':'bg-slate-900'}`;
+    d.setAttribute('role','status');
+    d.innerHTML = `<span class="h-6 w-6 rounded-full grid place-items-center ${err?'bg-white/20':'bg-emerald-500'}">${icon(err?'alert':'check',1)}</span>${msg}`;
+    document.getElementById('toasts').appendChild(d);
+    setTimeout(()=>d.remove(), 3500);
+  }
+</script>
+</body>
+</html>
