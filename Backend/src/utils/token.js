@@ -10,3 +10,8 @@ export function signToken(user) {
     { expiresIn: env.JWT_EXPIRES_IN, algorithm: 'HS256' },
   );
 }
+
+// Returns the token's payload, or throws if the signature, algorithm or expiry is wrong.
+export function verifyToken(token) {
+  return jwt.verify(token, env.JWT_SECRET, { algorithms: ['HS256'] });
+}
