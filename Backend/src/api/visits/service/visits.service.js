@@ -159,3 +159,19 @@ export async function cancelVisitService(id) {
     return getVisitSummary(conn, id);
   });
 }
+
+// Reception confirms it told the patient to go in. `notified_at` is set once; a repeat request changes
+// nothing, so a double click is harmless. A recall (T-17) clears it, so reception can notify again.
+// Returns { visit, changed } so the controller emits visit:notified only the first time.
+export async function markNotifiedService(id) {
+  return withDeadlockRetry(async (conn) => {
+    const [rows] = await conn.query('SELECT status, notified_at FROM visits WHERE id = ? FOR UPDATE', [id]);
+    if (rows.length === 0) throw new NotFoundError('Visit not found.');
+    if (rows[0].status !== 'called') throw new ConflictError('This patient is not being called.');
+
+    if (rows[0].notified_at) return { visit: await getVisitSummary(conn, id), changed: false };
+
+    await conn.query('UPDATE visits SET notified_at = UTC_TIMESTAMP() WHERE id = ?', [id]);
+    return { visit: await getVisitSummary(conn, id), changed: true };
+  });
+}

@@ -8,6 +8,7 @@ import {
   completeVisitController,
   createVisitController,
   getTodayQueueController,
+  markNotifiedController,
   recallVisitController,
   skipVisitController,
   startVisitController,
@@ -24,5 +25,6 @@ router.post('/:id/complete', authenticate, authorize('doctor'), visitIdValidatio
 router.post('/:id/skip', authenticate, authorize('doctor'), visitIdValidation, skipVisitController);
 router.post('/:id/recall', authenticate, authorize('doctor'), visitIdValidation, recallVisitController);
 router.post('/:id/cancel', authenticate, authorize('reception'), visitIdValidation, cancelVisitController);
+router.post('/:id/notified', authenticate, authorize('reception'), visitIdValidation, markNotifiedController);
 
 export default router;

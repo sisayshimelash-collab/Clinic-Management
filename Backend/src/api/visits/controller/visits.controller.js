@@ -1,7 +1,14 @@
 import { asyncHandler } from '../../../utils/async-handler.js';
 import { sendSuccess } from '../../../utils/response.js';
 import { emitEvent } from '../../../realtime/socket.js';
-import { callNextService, cancelVisitService, changeStateService, createVisitService, getTodayQueueService } from '../service/visits.service.js';
+import {
+  callNextService,
+  cancelVisitService,
+  changeStateService,
+  createVisitService,
+  getTodayQueueService,
+  markNotifiedService,
+} from '../service/visits.service.js';
 
 export const createVisitController = asyncHandler(async (req, res) => {
   const { patient_id, reason } = req.body;
@@ -40,4 +47,11 @@ export const cancelVisitController = asyncHandler(async (req, res) => {
   const visit = await cancelVisitService(req.params.id);
   emitEvent('visit:updated', { visit });
   sendSuccess(res, { message: 'Visit cancelled.', data: { visit } });
+});
+
+export const markNotifiedController = asyncHandler(async (req, res) => {
+  const { visit, changed } = await markNotifiedService(req.params.id);
+  // Only the first confirmation is announced; a repeat request returns the same visit quietly.
+  if (changed) emitEvent('visit:notified', { visit });
+  sendSuccess(res, { message: 'Patient marked as notified.', data: { visit } });
 });
