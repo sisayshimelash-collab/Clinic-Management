@@ -16,6 +16,14 @@ export default {
         title: '#7a05e6',
       },
       fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
+      keyframes: {
+        pop: { from: { opacity: '0', transform: 'translateY(8px)' }, to: { opacity: '1', transform: 'none' } },
+        'pulse-ring': {
+          '0%': { boxShadow: '0 0 0 0 rgba(217,119,6,.5)' },
+          '100%': { boxShadow: '0 0 0 14px rgba(217,119,6,0)' },
+        },
+      },
+      animation: { pop: 'pop .25s ease-out', 'pulse-ring': 'pulse-ring 1.6s infinite' },
       boxShadow: {
         card: '0 1px 2px rgba(16,24,40,.04), 0 1px 3px rgba(16,24,40,.06)',
         lift: '0 10px 30px -10px rgba(91,59,245,.35)',
