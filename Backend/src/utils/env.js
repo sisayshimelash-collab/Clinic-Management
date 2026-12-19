@@ -37,10 +37,4 @@ if (invalid.length > 0) {
   process.exit(1);
 }
 
-// Optional: used only by `npm run db:seed`, so the server starts without them.
-const OPTIONAL = ['SEED_RECEPTION_PASSWORD', 'SEED_DOCTOR_PASSWORD'];
-for (const name of OPTIONAL) {
-  values[name] = process.env[name] || undefined;
-}
-
 export const env = Object.freeze(values);

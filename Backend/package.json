@@ -9,8 +9,10 @@
     "dev": "nodemon index.js",
     "start": "node index.js",
     "test": "vitest run",
-    "db:schema": "node db/apply-schema.js",
-    "db:seed": "node db/seed.js"
+    "db:schema": "node db/setup.js",
+    "db:seed": "node db/seed.js",
+    "db:setup": "node db/setup.js",
+    "db:check": "node db/setup.js --check"
   },
   "dependencies": {
     "bcrypt": "^6.0.0",

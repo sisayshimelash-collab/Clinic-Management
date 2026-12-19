@@ -4,7 +4,7 @@ Short notes on the decisions that are easy to get wrong. Task files in `tasks/` 
 
 ## Database
 
-MySQL 8, nine tables, created by `Backend/db/schema.sql` (`npm run db:schema`). The file is safe to run
+MySQL 8 or MariaDB 10.5+ (developed and tested against MariaDB 10.11), nine tables, created by `Backend/db/schema.sql` through `npm run db:setup`. The file is safe to run
 twice and never creates or drops the database itself; create `DB_NAME` first.
 
 | Table | Purpose |

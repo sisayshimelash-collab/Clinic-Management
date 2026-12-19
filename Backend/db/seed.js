@@ -1,6 +1,8 @@
 import { pathToFileURL } from 'node:url';
 import bcrypt from 'bcrypt';
-import { env } from '../src/utils/env.js';
+import dotenv from 'dotenv';
+import mysql from 'mysql2/promise';
+import { readDbConfig } from './setup.js';
 
 export const SEED_USERS = [
   { name: 'Reception Desk', username: 'reception1', role: 'reception', passwordVar: 'SEED_RECEPTION_PASSWORD' },
@@ -40,20 +42,31 @@ export async function seedUsers(db, passwords, rounds) {
   return results;
 }
 
+// Needs only the DB_* keys, the two SEED_* passwords and (optionally) BCRYPT_ROUNDS from .env,
+// so it works before the rest of .env (PORT, CLIENT_ORIGIN, ...) is filled in.
 async function main() {
-  const { pool } = await import('./config.js');
+  dotenv.config({ quiet: true });
+  const cfg = readDbConfig(process.env);
+  const rounds = Number(process.env.BCRYPT_ROUNDS || 10);
+  const db = await mysql.createConnection({
+    host: cfg.host,
+    port: cfg.port,
+    user: cfg.user,
+    password: cfg.password,
+    database: cfg.database,
+  });
   try {
     const lines = await seedUsers(
-      pool,
+      db,
       {
-        SEED_RECEPTION_PASSWORD: env.SEED_RECEPTION_PASSWORD,
-        SEED_DOCTOR_PASSWORD: env.SEED_DOCTOR_PASSWORD,
+        SEED_RECEPTION_PASSWORD: process.env.SEED_RECEPTION_PASSWORD,
+        SEED_DOCTOR_PASSWORD: process.env.SEED_DOCTOR_PASSWORD,
       },
-      env.BCRYPT_ROUNDS,
+      rounds,
     );
     lines.forEach((line) => console.log(line));
   } finally {
-    await pool.end();
+    await db.end();
   }
 }
 
