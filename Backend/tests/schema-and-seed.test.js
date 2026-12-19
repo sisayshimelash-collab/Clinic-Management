@@ -15,6 +15,7 @@ vi.hoisted(() => {
     JWT_EXPIRES_IN: '8h',
     BCRYPT_ROUNDS: '4',
     APP_TIMEZONE: 'Africa/Addis_Ababa',
+    CLINIC_NAME: 'Test Clinic', CLINIC_ADDRESS: 'Test Street, Test City', CLINIC_PHONE: '0900000000',
   });
 });
 
