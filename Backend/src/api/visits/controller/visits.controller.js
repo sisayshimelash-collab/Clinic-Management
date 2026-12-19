@@ -1,7 +1,7 @@
 import { asyncHandler } from '../../../utils/async-handler.js';
 import { sendSuccess } from '../../../utils/response.js';
 import { emitEvent } from '../../../realtime/socket.js';
-import { createVisitService, getTodayQueueService } from '../service/visits.service.js';
+import { callNextService, createVisitService, getTodayQueueService } from '../service/visits.service.js';
 
 export const createVisitController = asyncHandler(async (req, res) => {
   const { patient_id, reason } = req.body;
@@ -14,4 +14,10 @@ export const createVisitController = asyncHandler(async (req, res) => {
 export const getTodayQueueController = asyncHandler(async (req, res) => {
   const data = await getTodayQueueService();
   sendSuccess(res, { message: "Today's queue.", data });
+});
+
+export const callNextController = asyncHandler(async (req, res) => {
+  const visit = await callNextService();
+  emitEvent('visit:called', { visit });
+  sendSuccess(res, { message: 'Patient called.', data: { visit } });
 });

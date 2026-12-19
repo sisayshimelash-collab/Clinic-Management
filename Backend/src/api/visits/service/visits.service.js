@@ -1,5 +1,5 @@
 import { pool, withTransaction } from '../../../../db/config.js';
-import { NotFoundError } from '../../../utils/errors/index.js';
+import { ConflictError, NotFoundError } from '../../../utils/errors/index.js';
 import { todayInClinicTz } from '../../../utils/clinic-date.js';
 import { toVisitSummary } from '../../../utils/mappers.js';
 
@@ -61,4 +61,43 @@ export async function getTodayQueueService() {
   const today = todayInClinicTz();
   const [rows] = await pool.query(`${VISIT_SUMMARY_SQL} WHERE v.visit_date = ? ORDER BY v.queue_number ASC`, [today]);
   return { date: today, visits: rows.map(toVisitSummary) };
+}
+
+// Locks every visit of the day until the transaction ends, so simultaneous requests (Call Next, and the
+// state changes of T-17) queue up behind each other instead of acting on stale data (NFR-03).
+export async function lockTodayVisits(conn, today) {
+  const [rows] = await conn.query(
+    'SELECT id, status, queue_number FROM visits WHERE visit_date = ? ORDER BY queue_number FOR UPDATE',
+    [today],
+  );
+  return rows;
+}
+
+const DEADLOCK_ATTEMPTS = 3;
+
+// Calls the waiting visit with the lowest queue number. Skipped and cancelled visits are never chosen.
+export async function callNextService() {
+  const today = todayInClinicTz();
+
+  for (let attempt = 1; ; attempt += 1) {
+    try {
+      return await withTransaction(async (conn) => {
+        const rows = await lockTodayVisits(conn, today);
+        if (rows.some((r) => r.status === 'called' || r.status === 'in_consultation')) {
+          throw new ConflictError('Another patient is already called or in consultation.');
+        }
+        const next = rows.find((r) => r.status === 'waiting');
+        if (!next) throw new NotFoundError('No patients are waiting.');
+        await conn.query(
+          "UPDATE visits SET status = 'called', called_at = UTC_TIMESTAMP(), notified_at = NULL WHERE id = ?",
+          [next.id],
+        );
+        return getVisitSummary(conn, next.id);
+      });
+    } catch (err) {
+      // A deadlock rolls the transaction back; nothing was changed, so it is safe to try again.
+      if (err.code !== 'ER_LOCK_DEADLOCK' || attempt >= DEADLOCK_ATTEMPTS) throw err;
+      await sleep(10 * attempt + Math.floor(Math.random() * 30));
+    }
+  }
 }
