@@ -16,7 +16,8 @@ export default function Modal({ open, onClose, title, children, size = 'md', bar
     if (!open) return undefined;
     const opener = document.activeElement;
     const panel = panelRef.current;
-    const first = panel?.querySelector(FOCUSABLE);
+    // A form can mark the field to start in with data-autofocus; otherwise the first control gets focus.
+    const first = panel?.querySelector('[data-autofocus]') || panel?.querySelector(FOCUSABLE);
     (first || panel)?.focus();
 
     function onKey(e) {

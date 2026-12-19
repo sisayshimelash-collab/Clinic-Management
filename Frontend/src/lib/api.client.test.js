@@ -50,4 +50,13 @@ describe('api client', () => {
     });
     expect(window.location.assign).not.toHaveBeenCalled();
   });
+
+  it('passes a cancelled request through instead of calling it a network failure', async () => {
+    const controller = new AbortController();
+    controller.abort();
+    const { default: axios } = await import('axios');
+    const err = await api.get('/x', { signal: controller.signal, adapter: () => Promise.reject(new axios.CanceledError()) }).catch((e) => e);
+    expect(axios.isCancel(err)).toBe(true);
+    expect(err).not.toBeInstanceOf(ApiError);
+  });
 });

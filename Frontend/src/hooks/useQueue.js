@@ -1,16 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { getSocket } from '../services/core/socket.client.js';
 import { getToday } from '../services/visits/visits.service.js';
+import { clinicToday } from '../lib/clinic-date.js';
 
 const EVENTS = ['visit:created', 'visit:called', 'visit:notified', 'visit:updated'];
 const MIDNIGHT_CHECK_MS = 60_000;
 
 const byQueueNumber = (a, b) => a.queue_number - b.queue_number;
-
-function clinicToday() {
-  const timeZone = import.meta.env.VITE_APP_TIMEZONE || 'Africa/Addis_Ababa';
-  return new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
-}
 
 // Today's queue, kept live from the server's Socket.IO events. State changes only from server data
 // (responses and events), never optimistically, so nothing looks done before the server confirms it.
