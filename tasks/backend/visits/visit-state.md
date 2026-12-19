@@ -1,8 +1,8 @@
 # Task: Change visit state
 
-**Task ID**: `T-15`
+**Task ID**: `T-17`
 **Endpoint**: `POST /api/visits/:id/start`, `/complete`, `/skip`, `/recall`
-**Depends on**: `T-14`
+**Depends on**: `T-16`
 **Requirements**: see the FR/NFR IDs named in `tasks/MASTER_TASK_LIST.md` and `SRS Clinic Queue Management System.md`
 
 ## 1. API Documentation
@@ -72,7 +72,7 @@
    };
    ```
 2. Add `changeStateService(action, id)`:
-   - `withTransaction`: `rows = lockTodayVisits(conn, today)` (from T-14), then find the target row. If it is not in today's rows, check whether the visit exists at all: missing means `NotFoundError('Visit not found.')`, existing means `ConflictError('This visit is from an earlier day.')`.
+   - `withTransaction`: `rows = lockTodayVisits(conn, today)` (from T-16), then find the target row. If it is not in today's rows, check whether the visit exists at all: missing means `NotFoundError('Visit not found.')`, existing means `ConflictError('This visit is from an earlier day.')`.
    - If `row.status` is not in `from`, throw `ConflictError('Cannot ' + action + ' a visit that is ' + readableStatus + '.')`.
    - For `recall` of a `skipped` visit: if any **other** row is `called` or `in_consultation`, throw the "Another patient..." conflict.
    - `UPDATE visits SET status = ?, <set> WHERE id = ?`, parameterized; `<set>` comes only from the constant above.
@@ -113,7 +113,7 @@
 git checkout milestone/M1-patients-and-queue   # first task of the milestone: git checkout -b milestone/M1-patients-and-queue main
 # Make your changes
 git add .
-git commit -m "[T-15] Change visit state"
+git commit -m "[T-17] Change visit state"
 # Push and open the milestone PR only when every task of the milestone is committed
 ```
 

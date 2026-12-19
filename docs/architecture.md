@@ -24,7 +24,7 @@ Rules to keep:
 - **Dates.** `visit_date` is computed by the application in `APP_TIMEZONE` (Africa/Addis_Ababa), not by the MySQL
   clock, so queue numbers restart at local midnight. Timestamps are stored in UTC.
 - **Queue numbers.** `UNIQUE (visit_date, queue_number)` is the last guard against duplicates; the number is
-  assigned inside a transaction (T-12).
+  assigned inside a transaction (T-14).
 - **Patient number.** `P-` plus the six-digit `patients.id` (for example `P-000231`). It is derived, not stored,
   and never changes.
 - **Age.** `age` is shown exactly as entered; it is not recalculated.

@@ -1,7 +1,7 @@
 # Task: Shared UI kit and app shell
 
-**Task ID**: `T-48`
-**Depends on**: `T-06`
+**Task ID**: `T-08`
+**Depends on**: `T-07`
 **Visual reference**: `design.html` in the project root (approved). Open it in a browser and use the screen named below. Do not describe the visuals in prose; match the reference.
 
 ## 1. Setup Overview
@@ -9,7 +9,7 @@
 Build the reusable pieces that every screen in `design.html` shares: sidebar, top bar, stat tiles, quick-action cards, status pills, the visit stepper, avatars, toasts and modal. Later page tasks only compose these; they do not restyle them.
 
 - **Path**: `/Frontend/src/components/`
-- **Used by**: T-07, T-19, T-20, T-21, T-46 and all later pages.
+- **Used by**: T-09, T-22, T-23, T-24, T-21 and all later pages.
 - **Reference**: the sidebar, top bar, hero, stat tiles, Quick Actions cards, stepper, toasts and the "States" screen (screen 6) in `design.html`.
 
 ## 2. UI States
@@ -63,7 +63,7 @@ None. These components receive data through props.
                                         { icon: 'list', label: "Today's queue", href: '/reception#queue' }] }]
    doctor:    [{ group: 'Main', items: [{ icon: 'dash', label: 'Dashboard', href: '/doctor' }] }]
    ```
-   Later tasks append Payments (T-30), Print queue (T-34), Current patient and Find patient (T-25). Do not add them now.
+   Later tasks append Payments (T-33), Print queue (T-39), Current patient and Find patient (T-28). Do not add them now.
 3. **`src/components/Toast/ToastProvider.jsx`**: context with `show(message, type = 'success')`; toasts stack bottom right, auto-dismiss after 3.5 s, `role="status"`, and the timer is cleared on unmount. Wrap `App` in it (edit `main.jsx`).
 4. **Hash helper** `src/lib/tone.js`: `toneFor(name)` returns a stable tone for a string.
 5. **Tests**: `StatusPill.test.jsx` (every status renders its text label), `Modal.test.jsx` (Escape closes), `Stepper.test.jsx`.
@@ -87,7 +87,7 @@ None. These components receive data through props.
 git checkout milestone/M0-foundation   # first task of the milestone: git checkout -b milestone/M0-foundation main
 # Make your changes
 git add .
-git commit -m "[T-48] Shared UI kit and app shell"
+git commit -m "[T-08] Shared UI kit and app shell"
 # Push and open the milestone PR only when every task of the milestone is committed
 ```
 

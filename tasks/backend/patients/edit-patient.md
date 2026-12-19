@@ -1,8 +1,8 @@
 # Task: Edit a patient
 
-**Task ID**: `T-10`
+**Task ID**: `T-12`
 **Endpoint**: `PATCH /api/patients/:id`
-**Depends on**: `T-09`
+**Depends on**: `T-11`
 **Requirements**: see the FR/NFR IDs named in `tasks/MASTER_TASK_LIST.md` and `SRS Clinic Queue Management System.md`
 
 ## 1. API Documentation
@@ -12,7 +12,7 @@
 - **Access**: Protected (Requires Bearer Token), role `reception`
 - **Content-Type**: `application/json`
 - **Params**: `id`: positive integer.
-- **Request Body**: any subset of the fields from T-09. `null` clears an optional field (`phone`, `sex`, `age`, `birth_date`).
+- **Request Body**: any subset of the fields from T-11. `null` clears an optional field (`phone`, `sex`, `age`, `birth_date`).
   ```json
   {
     "full_name": "Mulu Alemu Bekele",
@@ -49,12 +49,12 @@
 
 ## 2. Instructions
 
-1. In `patients.validation.js` add `editPatientValidation`: `param('id').isInt({ min: 1 })`, the same field rules as T-09 but every field optional (`null` allowed for the clearable ones), then `validate`.
+1. In `patients.validation.js` add `editPatientValidation`: `param('id').isInt({ min: 1 })`, the same field rules as T-11 but every field optional (`null` allowed for the clearable ones), then `validate`.
 2. In `patients.service.js` add `editPatientService(id, changes)`:
    - Throw `BadRequestError('Nothing to update.')` if `changes` has no allowed keys.
-   - Load the row (`NotFoundError('Patient not found.')` if missing), merge the changes, and check the merged row still has `age` or `birth_date`; if not, throw `BadRequestError` with the field error from T-09.
+   - Load the row (`NotFoundError('Patient not found.')` if missing), merge the changes, and check the merged row still has `age` or `birth_date`; if not, throw `BadRequestError` with the field error from T-11.
    - Build the `UPDATE` from the allowed keys only (a fixed whitelist, never from `req.body` keys directly), parameterized.
-   - Apply the same phone normalization as T-09. Return the updated `toPatient(row)`.
+   - Apply the same phone normalization as T-11. Return the updated `toPatient(row)`.
 3. Add `editPatientController` and `router.patch('/:id', authenticate, authorize('reception'), editPatientValidation, editPatientController)`.
 4. Add `Backend/tests/patients.edit.test.js`.
 
@@ -84,7 +84,7 @@
 git checkout milestone/M1-patients-and-queue   # first task of the milestone: git checkout -b milestone/M1-patients-and-queue main
 # Make your changes
 git add .
-git commit -m "[T-10] Edit a patient"
+git commit -m "[T-12] Edit a patient"
 # Push and open the milestone PR only when every task of the milestone is committed
 ```
 

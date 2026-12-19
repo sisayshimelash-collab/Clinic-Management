@@ -27,7 +27,7 @@ app.use('/api', routes);
 app.use(notFound);
 app.use(errorHandler);
 
-// http.createServer (not app.listen) so Socket.IO can attach to the same server (T-11).
+// http.createServer (not app.listen) so Socket.IO can attach to the same server (T-13).
 const server = http.createServer(app);
 
 async function start() {

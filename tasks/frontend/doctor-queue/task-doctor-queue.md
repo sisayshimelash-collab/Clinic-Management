@@ -1,7 +1,7 @@
 # Task: Doctor Queue Page
 
-**Task ID**: `T-21`
-**Depends on**: `T-13`, `T-14`, `T-15`, `T-18`, `T-48`, `T-07`
+**Task ID**: `T-24`
+**Depends on**: `T-15`, `T-16`, `T-17`, `T-20`, `T-08`, `T-09`
 **Visual reference**: `design.html` in the project root (approved). Open it in a browser and use the screen named below. Do not describe the visuals in prose; match the reference.
 
 ## 1. Page Overview
@@ -11,7 +11,7 @@ The doctor runs the queue: calls the next patient, starts and completes the cons
 - **Path**: `/Frontend/src/pages/Doctor/Doctor.jsx` with `components/CurrentPatientCard`, `WaitingList` and `SkippedList` in the same folder
 - **Route**: `/doctor` (Protected, role `doctor`)
 - **Reference**: screen **3. Doctor** in `design.html` (hero "Now serving", tiles, Quick Actions, Current patient card with stepper, Waiting list, Skipped list).
-- **Not built here**: the allergy warning and the "Open profile" button (T-25, T-26); the profile route does not exist yet.
+- **Not built here**: the allergy warning and the "Open profile" button (T-28, T-29); the profile route does not exist yet.
 
 ## 2. UI States
 
@@ -45,7 +45,7 @@ flowchart TD
 
 ## 4. API Integrations
 
-Uses `useQueue` (T-18) and `src/services/visits/visits.service.js`:
+Uses `useQueue` (T-20) and `src/services/visits/visits.service.js`:
 
 - `callNext()` -> `POST /api/visits/call-next`
 - `startVisit(id)` -> `POST /api/visits/:id/start`
@@ -61,7 +61,7 @@ Uses `useQueue` (T-18) and `src/services/visits/visits.service.js`:
 4. **Skipped list**: each skipped visit has a Recall button, enabled only when `current` is `undefined`; otherwise disabled with the title "Finish or skip the current patient first".
 5. **Pending and errors**: every action sets a per-action `pending` flag that disables all action buttons; on success call `upsert(visit)` with the response and show a toast; on failure show the server `message` as an error toast. A 409 means another action changed the visit, so also call `reload()`.
 6. **Hero and tiles**: "Now serving" shows queue number, name, age (`formatAge`) and sex, reason. Tiles: Waiting, Now serving (`#12` or `—`), Completed today, Skipped.
-7. **Quick actions**: Call next patient (same rules as button 2), Recall a skipped patient (disabled when none or when `current` exists), Continue current patient (hidden until T-25), Find a patient (hidden until T-25). Do not render the hidden cards.
+7. **Quick actions**: Call next patient (same rules as button 2), Recall a skipped patient (disabled when none or when `current` exists), Continue current patient (hidden until T-28), Find a patient (hidden until T-28). Do not render the hidden cards.
 8. **Tablet (NFR-11)**: buttons at least 44 px tall; layout checked at 768 px and 1024 px.
 9. **Cleanup**: nothing beyond the hook; no extra timers.
 10. **Tests**: `Doctor.test.jsx` with mocked `useQueue` and services: Call Next disabled while a visit is called; Complete shows for `in_consultation`; Recall in the skipped list disabled while a patient is active.
@@ -86,7 +86,7 @@ Uses `useQueue` (T-18) and `src/services/visits/visits.service.js`:
 git checkout milestone/M1-patients-and-queue   # first task of the milestone: git checkout -b milestone/M1-patients-and-queue main
 # Make your changes
 git add .
-git commit -m "[T-21] Doctor Queue Page"
+git commit -m "[T-24] Doctor Queue Page"
 # Push and open the milestone PR only when every task of the milestone is committed
 ```
 

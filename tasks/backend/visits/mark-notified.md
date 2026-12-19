@@ -1,8 +1,8 @@
 # Task: Mark patient notified
 
-**Task ID**: `T-17`
+**Task ID**: `T-19`
 **Endpoint**: `POST /api/visits/:id/notified`
-**Depends on**: `T-15`
+**Depends on**: `T-17`
 **Requirements**: see the FR/NFR IDs named in `tasks/MASTER_TASK_LIST.md` and `SRS Clinic Queue Management System.md`
 
 ## 1. API Documentation
@@ -58,7 +58,7 @@
    - Otherwise `UPDATE visits SET notified_at = UTC_TIMESTAMP() WHERE id = ?` and return `{ visit, changed: true }`.
 2. Add `markNotifiedController`: emit `visit:notified` only when `changed` is true.
 3. Add `router.post('/:id/notified', authenticate, authorize('reception'), idValidation, markNotifiedController)`.
-4. A later recall (T-15) clears `notified_at`, so reception can notify again.
+4. A later recall (T-17) clears `notified_at`, so reception can notify again.
 5. Add `Backend/tests/visits.notified.test.js`.
 
 ## 3. Logic & Git Instructions
@@ -84,7 +84,7 @@
 git checkout milestone/M1-patients-and-queue   # first task of the milestone: git checkout -b milestone/M1-patients-and-queue main
 # Make your changes
 git add .
-git commit -m "[T-17] Mark patient notified"
+git commit -m "[T-19] Mark patient notified"
 # Push and open the milestone PR only when every task of the milestone is committed
 ```
 

@@ -1,6 +1,6 @@
 # Task: Scaffold frontend
 
-**Task ID**: `T-06`
+**Task ID**: `T-07`
 **Depends on**: none
 **Visual reference**: `design.html` in the project root (approved). Open it in a browser and use the screen named below. Do not describe the visuals in prose; match the reference.
 
@@ -10,13 +10,13 @@ Set up the React app: Vite, React 18, React Router, Tailwind CSS (design tokens 
 
 - **Path**: `/Frontend/` (project root of the web app)
 - **Language**: plain JavaScript with `.jsx` files. No TypeScript, no CSS modules.
-- **Styles**: Tailwind utility classes only; `src/index.css` holds the Tailwind directives and the print rules added in T-46.
+- **Styles**: Tailwind utility classes only; `src/index.css` holds the Tailwind directives and the print rules added in T-21.
 
 ## 2. UI States
 
 | State | `design.html` reference | Behaviour |
 |-------|-------------------------|-----------|
-| Placeholder | any | Each route renders a centered heading with the page name, for example "Login (T-07)". |
+| Placeholder | any | Each route renders a centered heading with the page name, for example "Login (T-09)". |
 
 ## 3. Component Hierarchy
 
@@ -79,7 +79,7 @@ No endpoint is called in this task. It prepares `src/services/core/api.client.js
 git checkout milestone/M0-foundation   # first task of the milestone: git checkout -b milestone/M0-foundation main
 # Make your changes
 git add .
-git commit -m "[T-06] Scaffold frontend"
+git commit -m "[T-07] Scaffold frontend"
 # Push and open the milestone PR only when every task of the milestone is committed
 ```
 

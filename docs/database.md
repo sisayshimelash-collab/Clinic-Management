@@ -246,7 +246,7 @@ What the patient actually paid, recorded by reception. A visit can have several 
 | `payments` | `idx_pay_visit` | `visit_id` | List a visit's payments. |
 | `payments` | `idx_pay_paid_at` | `paid_at` | Today's total collected. |
 
-Search note: a search such as `%mulu%` matches inside a name, so MySQL cannot use `idx_patients_full_name` for it and scans the table. At 50,000 patients that is expected to stay under the 1-second target (NFR-02), and T-08 requires measuring it. If it ever does not, a prefix search or a full-text index is the fix.
+Search note: a search such as `%mulu%` matches inside a name, so MySQL cannot use `idx_patients_full_name` for it and scans the table. At 50,000 patients that is expected to stay under the 1-second target (NFR-02), and T-10 requires measuring it. If it ever does not, a prefix search or a full-text index is the fix.
 
 Check constraints: `patients` needs `birth_date` or `age`, and `age <= 120`; `payments.amount > 0`.
 
