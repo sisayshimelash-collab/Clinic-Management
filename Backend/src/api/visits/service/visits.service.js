@@ -54,3 +54,11 @@ export async function createVisitService({ patient_id, reason }, user) {
     }
   }
 }
+
+// Every visit of today (clinic time zone), all statuses, in queue order.
+// Screens call this after a refresh or reconnect to rebuild themselves.
+export async function getTodayQueueService() {
+  const today = todayInClinicTz();
+  const [rows] = await pool.query(`${VISIT_SUMMARY_SQL} WHERE v.visit_date = ? ORDER BY v.queue_number ASC`, [today]);
+  return { date: today, visits: rows.map(toVisitSummary) };
+}
