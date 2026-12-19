@@ -1,6 +1,6 @@
 import { body, param, query } from 'express-validator';
 import { validate } from '../../../middleware/validation-handler.js';
-import { env } from '../../../utils/env.js';
+import { todayInClinicTz } from '../../../utils/clinic-date.js';
 import { normalizePhone } from '../../../utils/phone.js';
 
 export const searchPatientsValidation = [
@@ -12,13 +12,6 @@ export const searchPatientsValidation = [
 ];
 
 const isBlank = (value) => value === undefined || value === null || value === '';
-
-// Today's date in the clinic's timezone as YYYY-MM-DD (T-14 moves this to utils/clinic-date.js).
-function clinicToday() {
-  return new Intl.DateTimeFormat('en-CA', {
-    timeZone: env.APP_TIMEZONE, year: 'numeric', month: '2-digit', day: '2-digit',
-  }).format(new Date());
-}
 
 // Arrays and objects are never valid here. (express-validator checks arrays element by element,
 // so an empty array would otherwise slip through.)
@@ -45,7 +38,7 @@ export const createPatientValidation = [
     .isString().bail()
     .matches(/^\d{4}-\d{2}-\d{2}$/)
     .isDate({ format: 'YYYY-MM-DD', strictMode: true }).withMessage('Birth date must be a real date (YYYY-MM-DD).').bail()
-    .custom((value) => value >= '1900-01-01' && value <= clinicToday())
+    .custom((value) => value >= '1900-01-01' && value <= todayInClinicTz())
     .withMessage('Birth date must be between 1900-01-01 and today.'),
   body('phone')
     .optional({ values: 'falsy' })
@@ -78,7 +71,7 @@ export const editPatientValidation = [
     .isString().bail()
     .matches(/^\d{4}-\d{2}-\d{2}$/)
     .isDate({ format: 'YYYY-MM-DD', strictMode: true }).withMessage('Birth date must be a real date (YYYY-MM-DD).').bail()
-    .custom((value) => value >= '1900-01-01' && value <= clinicToday())
+    .custom((value) => value >= '1900-01-01' && value <= todayInClinicTz())
     .withMessage('Birth date must be between 1900-01-01 and today.'),
   body('phone')
     .optional({ values: 'falsy' })

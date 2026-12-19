@@ -56,11 +56,11 @@
   | 401 | Missing or invalid token | "Authentication required." |
   | 403 | Doctor token | "You do not have permission to do this." |
   | 404 | `patient_id` does not exist | "Patient not found." |
-  | 500 | Queue number could not be assigned after 3 attempts | "Something went wrong." |
+  | 500 | Queue number could not be assigned after 8 attempts | "Something went wrong." |
 
 ## 2. Instructions
 
-1. Create `src/utils/clinic-date.js`: `todayInClinicTz(now = new Date())` returns `'YYYY-MM-DD'` for `env.APP_TIMEZONE` using `Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' })`. Daily numbering therefore restarts at midnight in Africa/Addis_Ababa (NFR-12). Replace the temporary `new Date()` in T-11's birth-date check with this helper.
+1. Create `src/utils/clinic-date.js`: `todayInClinicTz(now = new Date())` returns `'YYYY-MM-DD'` for `env.APP_TIMEZONE` using `Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' })`. Daily numbering therefore restarts at midnight in Africa/Addis_Ababa (NFR-12). The birth-date checks in T-11 and T-12 use this helper too.
 2. In `src/utils/mappers.js` add `toVisitSummary(row)`: expects the columns of `VISIT_SUMMARY_SQL` below and returns the JSON shape above (timestamps as ISO strings or `null`, `patient` built with `toPatient`).
 3. Create `src/api/visits/service/visits.service.js` with:
    - `export const VISIT_SUMMARY_SQL`: the `SELECT` list and `JOIN patients` used by every visit query (`v.*` plus `p.id AS p_id, p.full_name AS p_full_name, ...`). Other visit tasks reuse it.
@@ -68,7 +68,7 @@
    - `createVisitService({ patient_id, reason }, user)`:
      - Check the patient exists (`NotFoundError('Patient not found.')`).
      - `today = todayInClinicTz()`.
-     - Up to 3 attempts of `withTransaction`: `SELECT COALESCE(MAX(queue_number), 0) + 1 AS next FROM visits WHERE visit_date = ? FOR UPDATE`, then `INSERT INTO visits (patient_id, visit_date, queue_number, reason, status, registered_by) VALUES (?, ?, ?, ?, 'waiting', ?)`. Retry only on MySQL errors `ER_DUP_ENTRY` and `ER_LOCK_DEADLOCK`; the unique key `uq_visits_date_queue` is the final guarantee against duplicates (NFR-03).
+     - Up to 8 attempts of `withTransaction` (3 was not enough for 30 simultaneous requests on MariaDB; each retry waits a little longer than the last): `SELECT COALESCE(MAX(queue_number), 0) + 1 AS next FROM visits WHERE visit_date = ? FOR UPDATE`, then `INSERT INTO visits (patient_id, visit_date, queue_number, reason, status, registered_by) VALUES (?, ?, ?, ?, 'waiting', ?)`. Retry only on MySQL errors `ER_DUP_ENTRY` and `ER_LOCK_DEADLOCK`; the unique key `uq_visits_date_queue` is the final guarantee against duplicates (NFR-03).
      - Return `getVisitSummary(...)` read inside the same transaction.
 4. Create `visits.validation.js` with `createVisitValidation` (`patient_id` int >= 1, `reason` trimmed 2 to 255), `visits.controller.js` with `createVisitController` (201, then `emitEvent('visit:created', { visit })`), and `visits.routes.js` with `router.post('/', authenticate, authorize('reception'), createVisitValidation, createVisitController)`.
 5. Mount: `router.use('/visits', visitsRoutes)` in `src/api/routes.js`.
@@ -81,7 +81,7 @@
 1. **Validate** the body and check the patient exists.
 2. **Compute** today's date in the clinic time zone.
 3. **Number** the visit inside a transaction: next number = highest today + 1. Cancelled visits keep their numbers; numbers are never reused.
-4. **Retry** on duplicate-key or deadlock errors, at most 3 times.
+4. **Retry** on duplicate-key or deadlock errors, at most 8 times.
 5. **Commit**, then emit `visit:created`.
 
 ### Acceptance Criteria
