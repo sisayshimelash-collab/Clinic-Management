@@ -4,6 +4,7 @@ import { authorize } from '../../../middleware/authorize.js';
 import { createVisitValidation, visitIdValidation } from '../validations/visits.validation.js';
 import {
   callNextController,
+  cancelVisitController,
   completeVisitController,
   createVisitController,
   getTodayQueueController,
@@ -22,5 +23,6 @@ router.post('/:id/start', authenticate, authorize('doctor'), visitIdValidation, 
 router.post('/:id/complete', authenticate, authorize('doctor'), visitIdValidation, completeVisitController);
 router.post('/:id/skip', authenticate, authorize('doctor'), visitIdValidation, skipVisitController);
 router.post('/:id/recall', authenticate, authorize('doctor'), visitIdValidation, recallVisitController);
+router.post('/:id/cancel', authenticate, authorize('reception'), visitIdValidation, cancelVisitController);
 
 export default router;

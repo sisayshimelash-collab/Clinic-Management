@@ -146,3 +146,16 @@ export async function changeStateService(action, id) {
     return getVisitSummary(conn, id);
   });
 }
+
+// Reception can cancel a visit only while it is waiting. The row is locked, so a cancel and a Call Next
+// arriving together cannot both succeed: whichever commits first wins and the other sees the new status.
+// The cancelled visit keeps its queue number.
+export async function cancelVisitService(id) {
+  return withDeadlockRetry(async (conn) => {
+    const [rows] = await conn.query('SELECT status FROM visits WHERE id = ? FOR UPDATE', [id]);
+    if (rows.length === 0) throw new NotFoundError('Visit not found.');
+    if (rows[0].status !== 'waiting') throw new ConflictError('Only a waiting visit can be cancelled.');
+    await conn.query("UPDATE visits SET status = 'cancelled' WHERE id = ?", [id]);
+    return getVisitSummary(conn, id);
+  });
+}
