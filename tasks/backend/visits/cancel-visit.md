@@ -1,8 +1,8 @@
 # Task: Cancel a visit
 
-**Task ID**: `T-16`
+**Task ID**: `T-18`
 **Endpoint**: `POST /api/visits/:id/cancel`
-**Depends on**: `T-15`
+**Depends on**: `T-17`
 **Requirements**: see the FR/NFR IDs named in `tasks/MASTER_TASK_LIST.md` and `SRS Clinic Queue Management System.md`
 
 ## 1. API Documentation
@@ -56,7 +56,7 @@
 1. In `visits.service.js` add `cancelVisitService(id)`: inside `withTransaction`, `SELECT status FROM visits WHERE id = ? FOR UPDATE`; missing means `NotFoundError('Visit not found.')`; status other than `waiting` means `ConflictError('Only a waiting visit can be cancelled.')`; otherwise `UPDATE visits SET status = 'cancelled' WHERE id = ?` and return `getVisitSummary`.
    - Use `FOR UPDATE` on the single row so a cancel and a Call Next arriving together cannot both succeed: whichever commits first wins, the other sees the new status.
 2. Add `cancelVisitController` (emit `visit:updated`) and `router.post('/:id/cancel', authenticate, authorize('reception'), idValidation, cancelVisitController)`.
-3. The cancelled visit keeps its queue number; the number is not reused (T-12).
+3. The cancelled visit keeps its queue number; the number is not reused (T-14).
 4. Add `Backend/tests/visits.cancel.test.js`.
 
 ## 3. Logic & Git Instructions
@@ -83,7 +83,7 @@
 git checkout milestone/M1-patients-and-queue   # first task of the milestone: git checkout -b milestone/M1-patients-and-queue main
 # Make your changes
 git add .
-git commit -m "[T-16] Cancel a visit"
+git commit -m "[T-18] Cancel a visit"
 # Push and open the milestone PR only when every task of the milestone is committed
 ```
 

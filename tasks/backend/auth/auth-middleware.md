@@ -23,7 +23,7 @@
 2. Create `src/middleware/authentication.js`: `export function authenticate(req, res, next)`:
    - Read the `Authorization` header; missing or not starting with `Bearer ` throws `UnauthorizedError('Authentication required.')`.
    - Call `verifyToken`; any error throws `UnauthorizedError('Invalid or expired token.')`.
-   - Set `req.user = { id: payload.sub, role: payload.role, name: payload.name }`.
+   - Set `req.user = { id: Number(payload.sub), role: payload.role, name: payload.name }` (`sub` is a string in the token, because the JWT standard requires it).
 3. Create `src/middleware/authorize.js`: `export const authorize = (...roles) => (req, res, next)` throws `ForbiddenError()` unless `roles.includes(req.user.role)`. Using it without `authenticate` before it is a programming error, so throw a plain `Error` in that case (it becomes a 500).
 4. Add `Backend/tests/auth-middleware.test.js` with a test app: a route needing any role, a route for `reception` only, a route for `doctor` only. Test no header, bad token, expired token (sign one with `expiresIn: '-1s'`), wrong role, right role, and a body containing `"role": "doctor"` sent by a reception user.
 

@@ -1,6 +1,6 @@
 # Task: Search patients
 
-**Task ID**: `T-08`
+**Task ID**: `T-10`
 **Endpoint**: `GET /api/patients?search=`
 **Depends on**: `T-02`, `T-05`
 **Requirements**: see the FR/NFR IDs named in `tasks/MASTER_TASK_LIST.md` and `SRS Clinic Queue Management System.md`
@@ -91,7 +91,7 @@
 git checkout milestone/M1-patients-and-queue   # first task of the milestone: git checkout -b milestone/M1-patients-and-queue main
 # Make your changes
 git add .
-git commit -m "[T-08] Search patients"
+git commit -m "[T-10] Search patients"
 # Push and open the milestone PR only when every task of the milestone is committed
 ```
 

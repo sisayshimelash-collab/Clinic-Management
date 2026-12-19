@@ -1,7 +1,7 @@
 # Task: Socket client and live queue hook
 
-**Task ID**: `T-18`
-**Depends on**: `T-11`, `T-13`, `T-48`
+**Task ID**: `T-20`
+**Depends on**: `T-13`, `T-15`, `T-08`
 **Visual reference**: `design.html` in the project root (approved). Open it in a browser and use the screen named below. Do not describe the visuals in prose; match the reference.
 
 ## 1. Hook Overview
@@ -42,7 +42,7 @@ Uses `src/services/visits/visits.service.js` (created here; later tasks add func
 
 - `getToday()` -> `GET /api/visits/today`, returns `{ date, visits }`.
 
-Socket events (see T-11): `visit:created`, `visit:called`, `visit:notified`, `visit:updated`, each with `{ visit }`.
+Socket events (see T-13): `visit:created`, `visit:called`, `visit:notified`, `visit:updated`, each with `{ visit }`.
 
 ## 5. Detailed Logic
 
@@ -74,7 +74,7 @@ Socket events (see T-11): `visit:created`, `visit:called`, `visit:notified`, `vi
 git checkout milestone/M1-patients-and-queue   # first task of the milestone: git checkout -b milestone/M1-patients-and-queue main
 # Make your changes
 git add .
-git commit -m "[T-18] Socket client and live queue hook"
+git commit -m "[T-20] Socket client and live queue hook"
 # Push and open the milestone PR only when every task of the milestone is committed
 ```
 

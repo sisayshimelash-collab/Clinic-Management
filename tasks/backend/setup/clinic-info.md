@@ -1,6 +1,6 @@
 # Task: Add clinic info endpoint
 
-**Task ID**: `T-47`
+**Task ID**: `T-06`
 **Endpoint**: `GET /api/clinic`
 **Depends on**: `T-05`
 **Requirements**: see the FR/NFR IDs named in `tasks/MASTER_TASK_LIST.md` and `SRS Clinic Queue Management System.md`
@@ -61,7 +61,7 @@
 git checkout milestone/M0-foundation   # first task of the milestone: git checkout -b milestone/M0-foundation main
 # Make your changes
 git add .
-git commit -m "[T-47] Add clinic info endpoint"
+git commit -m "[T-06] Add clinic info endpoint"
 # Push and open the milestone PR only when every task of the milestone is committed
 ```
 

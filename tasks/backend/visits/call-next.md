@@ -1,8 +1,8 @@
 # Task: Call the next patient
 
-**Task ID**: `T-14`
+**Task ID**: `T-16`
 **Endpoint**: `POST /api/visits/call-next`
-**Depends on**: `T-13`
+**Depends on**: `T-15`
 **Requirements**: see the FR/NFR IDs named in `tasks/MASTER_TASK_LIST.md` and `SRS Clinic Queue Management System.md`
 
 ## 1. API Documentation
@@ -52,7 +52,7 @@
 
 ## 2. Instructions
 
-1. In `visits.service.js` add the shared helper `lockTodayVisits(conn, today)`: `SELECT id, status, queue_number FROM visits WHERE visit_date = ? ORDER BY queue_number FOR UPDATE`. Locking **all** of today's rows makes simultaneous requests queue up behind each other (NFR-03). T-15 reuses this helper.
+1. In `visits.service.js` add the shared helper `lockTodayVisits(conn, today)`: `SELECT id, status, queue_number FROM visits WHERE visit_date = ? ORDER BY queue_number FOR UPDATE`. Locking **all** of today's rows makes simultaneous requests queue up behind each other (NFR-03). T-17 reuses this helper.
 2. Add `callNextService()`:
    - `today = todayInClinicTz()`.
    - `withTransaction`: `rows = lockTodayVisits(conn, today)`.
@@ -62,7 +62,7 @@
    - Return `getVisitSummary(conn, next.id)`.
 3. Add `callNextController` (calls the service, then `emitEvent('visit:called', { visit })`, then `sendSuccess`).
 4. Add `router.post('/call-next', authenticate, authorize('doctor'), callNextController)` in `visits.routes.js` (before any `/:id` routes).
-5. A `skipped` visit is not picked by Call Next; it returns only through Recall (T-15).
+5. A `skipped` visit is not picked by Call Next; it returns only through Recall (T-17).
 6. Add `Backend/tests/visits.callnext.test.js` including the concurrency tests.
 
 ## 3. Logic & Git Instructions
@@ -93,7 +93,7 @@
 git checkout milestone/M1-patients-and-queue   # first task of the milestone: git checkout -b milestone/M1-patients-and-queue main
 # Make your changes
 git add .
-git commit -m "[T-14] Call the next patient"
+git commit -m "[T-16] Call the next patient"
 # Push and open the milestone PR only when every task of the milestone is committed
 ```
 

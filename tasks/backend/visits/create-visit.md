@@ -1,8 +1,8 @@
 # Task: Create a visit
 
-**Task ID**: `T-12`
+**Task ID**: `T-14`
 **Endpoint**: `POST /api/visits`
-**Depends on**: `T-09`, `T-11`
+**Depends on**: `T-11`, `T-13`
 **Requirements**: see the FR/NFR IDs named in `tasks/MASTER_TASK_LIST.md` and `SRS Clinic Queue Management System.md`
 
 ## 1. API Documentation
@@ -48,7 +48,7 @@
     }
   }
   ```
-- **Side effect**: after the commit the server emits `visit:created` with `{ visit }` (T-11).
+- **Side effect**: after the commit the server emits `visit:created` with `{ visit }` (T-13).
 - **Error Responses**:
   | Status | When | Body `message` |
   |--------|------|----------------|
@@ -60,7 +60,7 @@
 
 ## 2. Instructions
 
-1. Create `src/utils/clinic-date.js`: `todayInClinicTz(now = new Date())` returns `'YYYY-MM-DD'` for `env.APP_TIMEZONE` using `Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' })`. Daily numbering therefore restarts at midnight in Africa/Addis_Ababa (NFR-12). Replace the temporary `new Date()` in T-09's birth-date check with this helper.
+1. Create `src/utils/clinic-date.js`: `todayInClinicTz(now = new Date())` returns `'YYYY-MM-DD'` for `env.APP_TIMEZONE` using `Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' })`. Daily numbering therefore restarts at midnight in Africa/Addis_Ababa (NFR-12). Replace the temporary `new Date()` in T-11's birth-date check with this helper.
 2. In `src/utils/mappers.js` add `toVisitSummary(row)`: expects the columns of `VISIT_SUMMARY_SQL` below and returns the JSON shape above (timestamps as ISO strings or `null`, `patient` built with `toPatient`).
 3. Create `src/api/visits/service/visits.service.js` with:
    - `export const VISIT_SUMMARY_SQL`: the `SELECT` list and `JOIN patients` used by every visit query (`v.*` plus `p.id AS p_id, p.full_name AS p_full_name, ...`). Other visit tasks reuse it.
@@ -102,7 +102,7 @@
 git checkout milestone/M1-patients-and-queue   # first task of the milestone: git checkout -b milestone/M1-patients-and-queue main
 # Make your changes
 git add .
-git commit -m "[T-12] Create a visit"
+git commit -m "[T-14] Create a visit"
 # Push and open the milestone PR only when every task of the milestone is committed
 ```
 

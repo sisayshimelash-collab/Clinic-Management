@@ -1,7 +1,7 @@
 # Task: Patient ID card print view
 
-**Task ID**: `T-46`
-**Depends on**: `T-09`, `T-12`, `T-47`, `T-48`
+**Task ID**: `T-21`
+**Depends on**: `T-11`, `T-14`, `T-06`, `T-08`
 **Visual reference**: `design.html` in the project root (approved). Open it in a browser and use the screen named below. Do not describe the visuals in prose; match the reference.
 
 ## 1. Component Overview
@@ -43,7 +43,7 @@ Uses `src/services/clinic/clinic.service.js`:
 
 ## 5. Detailed Logic
 
-1. **Props**: `IdCardDialog({ open, onClose, patient, queueNumber, title })`. `patient` is the T-09 patient object (needs `patient_number` and `full_name`). `queueNumber` and `title` (default "Patient ID card") are optional; the strip is hidden when `queueNumber` is missing.
+1. **Props**: `IdCardDialog({ open, onClose, patient, queueNumber, title })`. `patient` is the T-11 patient object (needs `patient_number` and `full_name`). `queueNumber` and `title` (default "Patient ID card") are optional; the strip is hidden when `queueNumber` is missing.
 2. **Card layout**: copy the markup and Tailwind classes of `#idCard` from `design.html`. The patient name uses `line-clamp-2`; the clinic address wraps at the left panel width. The card shows no age, phone, sex or reason.
 3. **Print** (`printCard()` in the dialog):
    - Create a `<style>` element with `@page { size: 85.6mm 54mm; margin: 0 }` and append it to `<head>`.
@@ -70,7 +70,7 @@ Uses `src/services/clinic/clinic.service.js`:
 git checkout milestone/M1-patients-and-queue   # first task of the milestone: git checkout -b milestone/M1-patients-and-queue main
 # Make your changes
 git add .
-git commit -m "[T-46] Patient ID card print view"
+git commit -m "[T-21] Patient ID card print view"
 # Push and open the milestone PR only when every task of the milestone is committed
 ```
 

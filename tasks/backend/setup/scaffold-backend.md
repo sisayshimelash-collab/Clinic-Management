@@ -42,7 +42,7 @@ All paths are relative to `Backend/`.
 5. Create `index.js`:
    - Create the Express app, then `app.use(helmet())`, `app.use(cors({ origin: env.CLIENT_ORIGIN }))`, `app.use(express.json({ limit: '1mb' }))`.
    - Register `GET /health` (runs `pool.query('SELECT 1')`) and `app.use('/api', routes)`.
-   - Create the server with `http.createServer(app)` (not `app.listen`) so T-11 can attach Socket.IO to the same server.
+   - Create the server with `http.createServer(app)` (not `app.listen`) so T-13 can attach Socket.IO to the same server.
    - Export `app` and `server`. Start listening and run the startup database check only when `env.NODE_ENV !== 'test'`, so tests can import the app without opening a port.
    - On start, run `SELECT 1`; if it fails, print `Database connection failed` (no credentials) and exit with code 1. Otherwise listen on `env.PORT` and print one line with the port.
    - Do not add a request logger. Query strings can hold patient names (NFR-08).

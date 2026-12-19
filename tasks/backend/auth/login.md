@@ -42,7 +42,7 @@
 
 ## 2. Instructions
 
-1. Create `src/utils/token.js`: `signToken(user)` returns `jwt.sign({ sub: user.id, role: user.role, name: user.name }, env.JWT_SECRET, { expiresIn: env.JWT_EXPIRES_IN, algorithm: 'HS256' })`. (`verifyToken` is added in T-05.)
+1. Create `src/utils/token.js`: `signToken(user)` returns `jwt.sign({ sub: String(user.id), role: user.role, name: user.name }, env.JWT_SECRET, { expiresIn: env.JWT_EXPIRES_IN, algorithm: 'HS256' })`. (`verifyToken` is added in T-05.)
 2. Create `src/api/auth/validations/auth.validation.js`: `loginValidation` = `body('username').trim().isLength({ min: 1, max: 50 })`, `body('password').isString().isLength({ min: 1, max: 200 })`, then `validate`.
 3. Create `src/api/auth/service/auth.service.js` with `loginService({ username, password })`:
    - `SELECT id, name, username, password_hash, role FROM users WHERE username = ?` (parameterized).

@@ -1,8 +1,8 @@
 # Task: Create a patient
 
-**Task ID**: `T-09`
+**Task ID**: `T-11`
 **Endpoint**: `POST /api/patients`
-**Depends on**: `T-08`
+**Depends on**: `T-10`
 **Requirements**: see the FR/NFR IDs named in `tasks/MASTER_TASK_LIST.md` and `SRS Clinic Queue Management System.md`
 
 ## 1. API Documentation
@@ -53,7 +53,7 @@
 1. In `patients.validation.js` add `createPatientValidation`:
    - `full_name`: trimmed, 2 to 120 characters.
    - `age`: optional integer 0 to 120.
-   - `birth_date`: optional ISO date, between `1900-01-01` and today (clinic date from `src/utils/clinic-date.js`, created in T-12; until then use `new Date()` and switch in T-12).
+   - `birth_date`: optional ISO date, between `1900-01-01` and today (clinic date from `src/utils/clinic-date.js`, created in T-14; until then use `new Date()` and switch in T-14).
    - `phone`: optional, matches `/^[0-9+\-\s]{7,20}$/`.
    - `sex`: optional, one of `female`, `male`.
    - A custom check that `age` or `birth_date` is present, error on field `age`.
@@ -93,7 +93,7 @@
 git checkout milestone/M1-patients-and-queue   # first task of the milestone: git checkout -b milestone/M1-patients-and-queue main
 # Make your changes
 git add .
-git commit -m "[T-09] Create a patient"
+git commit -m "[T-11] Create a patient"
 # Push and open the milestone PR only when every task of the milestone is committed
 ```
 

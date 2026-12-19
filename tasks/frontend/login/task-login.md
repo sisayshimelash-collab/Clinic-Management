@@ -1,7 +1,7 @@
 # Task: Login Page
 
-**Task ID**: `T-07`
-**Depends on**: `T-04`, `T-05`, `T-06`, `T-48`
+**Task ID**: `T-09`
+**Depends on**: `T-04`, `T-05`, `T-07`, `T-08`
 **Visual reference**: `design.html` in the project root (approved). Open it in a browser and use the screen named below. Do not describe the visuals in prose; match the reference.
 
 ## 1. Page Overview
@@ -50,8 +50,8 @@ Uses `src/services/auth/auth.service.js`:
 2. **Form handling**: controlled inputs; trim the username; validate on submit; on success call `auth.login(data)` from `useAuth()` and `navigate(homePathFor(user.role), { replace: true })`.
 3. **Redirect when signed in**: if `isAuthenticated`, `/login` immediately navigates to the user's home.
 4. **`ProtectedRoute`**: create `src/components/ProtectedRoute/ProtectedRoute.jsx` with prop `roles`. Not authenticated: `<Navigate to="/login" replace />`. Wrong role: navigate to `homePathFor(user.role)`. This is for convenience only; the backend enforces roles (FR-03).
-5. **Route map**: in `App.jsx` replace the three placeholders: `/login` -> `Login`; `/reception` -> `ProtectedRoute roles={['reception']}` (still a placeholder page until T-19); `/doctor` -> `ProtectedRoute roles={['doctor']}` (placeholder until T-21); `/` -> redirect to the user's home or `/login`.
-6. **Logout**: the sidebar logout button (T-48) calls `logout()`; the socket disconnect is added in T-18.
+5. **Route map**: in `App.jsx` replace the three placeholders: `/login` -> `Login`; `/reception` -> `ProtectedRoute roles={['reception']}` (still a placeholder page until T-22); `/doctor` -> `ProtectedRoute roles={['doctor']}` (placeholder until T-24); `/` -> redirect to the user's home or `/login`.
+6. **Logout**: the sidebar logout button (T-08) calls `logout()`; the socket disconnect is added in T-20.
 7. **Accessibility**: labels tied to inputs, error alert has `role="alert"`, Enter submits.
 8. **Test**: `Login.test.jsx` mocks `auth.service` and checks success navigation, error display and no request on empty fields.
 
@@ -73,7 +73,7 @@ Uses `src/services/auth/auth.service.js`:
 git checkout milestone/M0-foundation   # first task of the milestone: git checkout -b milestone/M0-foundation main
 # Make your changes
 git add .
-git commit -m "[T-07] Login Page"
+git commit -m "[T-09] Login Page"
 # Push and open the milestone PR only when every task of the milestone is committed
 ```
 

@@ -1,7 +1,7 @@
 # Task: Reception Queue and Call Alert
 
-**Task ID**: `T-20`
-**Depends on**: `T-13`, `T-16`, `T-17`, `T-18`, `T-19`, `T-46`, `T-48`
+**Task ID**: `T-23`
+**Depends on**: `T-15`, `T-18`, `T-19`, `T-20`, `T-22`, `T-21`, `T-08`
 **Visual reference**: `design.html` in the project root (approved). Open it in a browser and use the screen named below. Do not describe the visuals in prose; match the reference.
 
 ## 1. Page Overview
@@ -11,7 +11,7 @@ Completes the `/reception` dashboard: greeting hero, call alert with sound and m
 - **Paths**: `/Frontend/src/pages/Reception/Reception.jsx` (extended), `/Frontend/src/components/QueuePanel/QueuePanel.jsx`, `CallAlert/CallAlert.jsx`, `/Frontend/src/lib/alert-sound.js`, `/Frontend/src/hooks/useMute.js`
 - **Route**: `/reception` (Protected, role `reception`)
 - **Reference**: hero, call alert, Overview tiles, Quick Actions, and **Today's queue** card in `design.html`, screen **2. Reception**.
-- **Not built here**: the "Collected today" tile and Payment buttons (T-30), the Print queue panel and Payments / Print queue nav items (T-34).
+- **Not built here**: the "Collected today" tile and Payment buttons (T-33), the Print queue panel and Payments / Print queue nav items (T-39).
 
 ## 2. UI States
 
@@ -34,7 +34,7 @@ flowchart TD
     A --> D["Hero"]
     A --> E["Overview: StatTile x5"]
     A --> F["Quick Actions"]
-    A --> G["RegistrationPanel (T-19)"]
+    A --> G["RegistrationPanel (T-22)"]
     A --> H["QueuePanel"]
     H --> I["Filter chips"]
     H --> J["Row: Avatar, StatusPill, actions"]
@@ -45,7 +45,7 @@ flowchart TD
 
 ## 4. API Integrations
 
-Uses `useQueue` (T-18) and `src/services/visits/visits.service.js`:
+Uses `useQueue` (T-20) and `src/services/visits/visits.service.js`:
 
 - `cancelVisit(id)` -> `POST /api/visits/:id/cancel`
 - `markNotified(id)` -> `POST /api/visits/:id/notified`
@@ -59,7 +59,7 @@ Uses `useQueue` (T-18) and `src/services/visits/visits.service.js`:
 5. **Patient Notified**: `markNotified(pending.id)`, button disabled while pending; on success `upsert(visit)` and a toast; errors show the server message (409 means the doctor already changed the visit; call `reload()`).
 6. **Stat tiles** (derived from `visits`, no extra endpoint): Visits today = all except `cancelled`; Waiting = `waiting`; Called / in room = `called` + `in_consultation` (hint shows the queue number and name); Completed; Skipped / cancelled. Hero text: "N patients are waiting. Next queue number: #X." where X is the highest queue number today plus 1 (or 1).
 7. **Quick actions**: "Register a visit" and "Find a patient" both scroll to `#register` and focus the search box. Do not render the Payment or Print queue cards yet.
-8. **Queue panel**: rows sorted by queue number, columns No., Patient (avatar, name, reason), Status (`StatusPill`), Actions. Payment column is added in T-30, so it is absent now. Actions: **Card** (opens `IdCardDialog` with the visit's patient and queue number, FR-35), **Cancel** only when `waiting` (opens the confirm modal then `cancelVisit(id)`; FR-10). Rows with `called` and no `notified_at` get the amber row background and a **Notified** action.
+8. **Queue panel**: rows sorted by queue number, columns No., Patient (avatar, name, reason), Status (`StatusPill`), Actions. Payment column is added in T-33, so it is absent now. Actions: **Card** (opens `IdCardDialog` with the visit's patient and queue number, FR-35), **Cancel** only when `waiting` (opens the confirm modal then `cancelVisit(id)`; FR-10). Rows with `called` and no `notified_at` get the amber row background and a **Notified** action.
 9. **Filters**: chips with counts; the selected chip is `aria-pressed`.
 10. **Events**: all updates come from `useQueue`; do not poll.
 11. **Cleanup**: sound timers and event listeners are cleared on unmount.
@@ -85,7 +85,7 @@ Uses `useQueue` (T-18) and `src/services/visits/visits.service.js`:
 git checkout milestone/M1-patients-and-queue   # first task of the milestone: git checkout -b milestone/M1-patients-and-queue main
 # Make your changes
 git add .
-git commit -m "[T-20] Reception Queue and Call Alert"
+git commit -m "[T-23] Reception Queue and Call Alert"
 # Push and open the milestone PR only when every task of the milestone is committed
 ```
 

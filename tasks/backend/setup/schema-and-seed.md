@@ -1,7 +1,7 @@
 # Task: Create database schema and seed users
 
 **Task ID**: `T-02`
-**Endpoint**: none (database scripts: `npm run db:schema`, `npm run db:seed`)
+**Endpoint**: none (database scripts: `npm run db:setup`, `npm run db:check`, `npm run db:seed`; `db:schema` is an alias of `db:setup`)
 **Depends on**: `T-01`
 **Requirements**: see the FR/NFR IDs named in `tasks/MASTER_TASK_LIST.md` and `SRS Clinic Queue Management System.md`
 
@@ -144,13 +144,13 @@ CREATE TABLE IF NOT EXISTS payments (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 ```
 
-2. Create `Backend/db/apply-schema.js`: open a connection with `multipleStatements: true` using the `DB_*` values, run the contents of `schema.sql`, print `Schema applied`, close the connection. On failure print the MySQL error code and message, exit 1.
+2. Create `Backend/db/setup.js` (`npm run db:setup`, `npm run db:check` for a connection test only, `npm run db:schema` as an alias). It reads only `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME` from `.env` (not the server's full environment), connects, creates the database if the user may, runs `schema.sql`, then verifies the result in `information_schema` (nine tables, three check constraints, the `uq_visits_date_queue` key, 13 foreign keys). It refuses servers that do not enforce CHECK constraints (MySQL older than 8.0.16, MariaDB older than 10.2.1). On failure it prints the error code, the message and a plain-language hint, never the password, and exits 1.
 3. Create `Backend/db/seed.js`:
-   - Read `SEED_RECEPTION_PASSWORD` and `SEED_DOCTOR_PASSWORD` through `src/utils/env.js`. Reject anything under 8 characters.
+   - Read `SEED_RECEPTION_PASSWORD` and `SEED_DOCTOR_PASSWORD` from `.env` with `dotenv` (not through `src/utils/env.js`, so seeding works before `PORT`, `CLIENT_ORIGIN` and the other server keys are set). Use `BCRYPT_ROUNDS`, default 10. Reject anything under 8 characters.
    - Hash each with `bcrypt.hash(password, env.BCRYPT_ROUNDS)`.
    - For each of the two users: if the username already exists, print `skipped <username>` and do nothing (never overwrite a password); otherwise insert it and print `created <username>`.
 4. Add `SEED_RECEPTION_PASSWORD=` and `SEED_DOCTOR_PASSWORD=` (empty, with a comment "at least 8 characters, used only by npm run db:seed") to `Backend/.env.example`.
-5. Add the two keys to the list of optional variables in `src/utils/env.js` (they are not required for the server to start).
+5. `src/utils/env.js` does not read the two seed keys.
 6. Add `docs/architecture.md` with a short "Database" section: the table list, the rule that `visit_date` is computed in `APP_TIMEZONE` by the application, and that the patient number is `patients.id` shown as `P-` plus six digits.
 
 ## 3. Logic & Git Instructions
@@ -164,8 +164,9 @@ CREATE TABLE IF NOT EXISTS payments (
 
 ### Acceptance Criteria
 
-- [ ] `npm run db:schema` on an empty database creates exactly nine tables
-- [ ] Running `npm run db:schema` a second time succeeds and changes nothing
+- [ ] `npm run db:setup` on an empty database creates exactly nine tables and every verification line prints `[ ok ]`
+- [ ] Running `npm run db:setup` a second time succeeds and changes nothing
+- [ ] `npm run db:seed` runs with only the `DB_*` and `SEED_*` keys in `.env`
 - [ ] `npm run db:seed` creates `reception1` and `doctor1`; running it again prints `skipped` for both
 - [ ] `users.password_hash` starts with `$2b$` (bcrypt) and no plain password is stored anywhere
 - [ ] `INSERT INTO patients (full_name) VALUES ('x')` fails (neither birth date nor age)
@@ -197,7 +198,7 @@ git commit -m "[T-02] Create database schema and seed users"
 
 ```mermaid
 flowchart TD
-    A["npm run db:schema"] --> B["Read schema.sql"]
+    A["npm run db:setup"] --> B["Read schema.sql"]
     B --> C["Run all CREATE TABLE IF NOT EXISTS"]
     C -- MySQL error --> D["Print code and message, exit 1"]
     C -- OK --> E["Print Schema applied"]

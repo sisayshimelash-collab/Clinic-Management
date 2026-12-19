@@ -1,6 +1,6 @@
 # Task: Socket.IO server
 
-**Task ID**: `T-11`
+**Task ID**: `T-13`
 **Endpoint**: Socket.IO connection on the same port, path `/socket.io`
 **Depends on**: `T-01`, `T-05`
 **Requirements**: see the FR/NFR IDs named in `tasks/MASTER_TASK_LIST.md` and `SRS Clinic Queue Management System.md`
@@ -16,7 +16,7 @@
   | `visit:called` | `{ "visit": <VisitSummary> }` | `role:reception`, `role:doctor` |
   | `visit:notified` | `{ "visit": <VisitSummary> }` | `role:reception`, `role:doctor` |
   | `visit:updated` | `{ "visit": <VisitSummary> }` | `role:reception`, `role:doctor` |
-- `<VisitSummary>` is defined in `T-12` (visit fields, status, timestamps, and the patient's basic details). It contains **no medical data**: no notes, prescriptions, labs, files, allergies or payments.
+- `<VisitSummary>` is defined in `T-14` (visit fields, status, timestamps, and the patient's basic details). It contains **no medical data**: no notes, prescriptions, labs, files, allergies or payments.
 - **Connection errors**: a missing, invalid or expired token makes the handshake fail with the message `unauthorized` (client event `connect_error`).
 
 ## 2. Instructions
@@ -57,7 +57,7 @@
 git checkout milestone/M1-patients-and-queue   # first task of the milestone: git checkout -b milestone/M1-patients-and-queue main
 # Make your changes
 git add .
-git commit -m "[T-11] Socket.IO server"
+git commit -m "[T-13] Socket.IO server"
 # Push and open the milestone PR only when every task of the milestone is committed
 ```
 
