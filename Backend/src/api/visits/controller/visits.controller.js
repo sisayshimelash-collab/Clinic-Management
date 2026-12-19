@@ -1,7 +1,7 @@
 import { asyncHandler } from '../../../utils/async-handler.js';
 import { sendSuccess } from '../../../utils/response.js';
 import { emitEvent } from '../../../realtime/socket.js';
-import { callNextService, createVisitService, getTodayQueueService } from '../service/visits.service.js';
+import { callNextService, changeStateService, createVisitService, getTodayQueueService } from '../service/visits.service.js';
 
 export const createVisitController = asyncHandler(async (req, res) => {
   const { patient_id, reason } = req.body;
@@ -21,3 +21,17 @@ export const callNextController = asyncHandler(async (req, res) => {
   emitEvent('visit:called', { visit });
   sendSuccess(res, { message: 'Patient called.', data: { visit } });
 });
+
+// One controller per action. After the service has committed it emits the event and answers.
+function makeStateController(action, eventName) {
+  return asyncHandler(async (req, res) => {
+    const visit = await changeStateService(action, req.params.id);
+    emitEvent(eventName, { visit });
+    sendSuccess(res, { message: 'Visit updated.', data: { visit } });
+  });
+}
+
+export const startVisitController = makeStateController('start', 'visit:updated');
+export const completeVisitController = makeStateController('complete', 'visit:updated');
+export const skipVisitController = makeStateController('skip', 'visit:updated');
+export const recallVisitController = makeStateController('recall', 'visit:called');

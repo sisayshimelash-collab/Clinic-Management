@@ -75,29 +75,74 @@ export async function lockTodayVisits(conn, today) {
 
 const DEADLOCK_ATTEMPTS = 3;
 
-// Calls the waiting visit with the lowest queue number. Skipped and cancelled visits are never chosen.
-export async function callNextService() {
-  const today = todayInClinicTz();
-
+// Runs a transaction and repeats it if MariaDB reports a deadlock. A deadlock rolls everything back,
+// so nothing was changed and it is safe to try again.
+async function withDeadlockRetry(work) {
   for (let attempt = 1; ; attempt += 1) {
     try {
-      return await withTransaction(async (conn) => {
-        const rows = await lockTodayVisits(conn, today);
-        if (rows.some((r) => r.status === 'called' || r.status === 'in_consultation')) {
-          throw new ConflictError('Another patient is already called or in consultation.');
-        }
-        const next = rows.find((r) => r.status === 'waiting');
-        if (!next) throw new NotFoundError('No patients are waiting.');
-        await conn.query(
-          "UPDATE visits SET status = 'called', called_at = UTC_TIMESTAMP(), notified_at = NULL WHERE id = ?",
-          [next.id],
-        );
-        return getVisitSummary(conn, next.id);
-      });
+      return await withTransaction(work);
     } catch (err) {
-      // A deadlock rolls the transaction back; nothing was changed, so it is safe to try again.
       if (err.code !== 'ER_LOCK_DEADLOCK' || attempt >= DEADLOCK_ATTEMPTS) throw err;
       await sleep(10 * attempt + Math.floor(Math.random() * 30));
     }
   }
+}
+
+const hasActivePatient = (rows, exceptId = null) =>
+  rows.some((r) => r.id !== exceptId && (r.status === 'called' || r.status === 'in_consultation'));
+
+const ACTIVE_CONFLICT = 'Another patient is already called or in consultation.';
+
+// Calls the waiting visit with the lowest queue number. Skipped and cancelled visits are never chosen.
+export async function callNextService() {
+  const today = todayInClinicTz();
+  return withDeadlockRetry(async (conn) => {
+    const rows = await lockTodayVisits(conn, today);
+    if (hasActivePatient(rows)) throw new ConflictError(ACTIVE_CONFLICT);
+    const next = rows.find((r) => r.status === 'waiting');
+    if (!next) throw new NotFoundError('No patients are waiting.');
+    await conn.query(
+      "UPDATE visits SET status = 'called', called_at = UTC_TIMESTAMP(), notified_at = NULL WHERE id = ?",
+      [next.id],
+    );
+    return getVisitSummary(conn, next.id);
+  });
+}
+
+// The only state changes a doctor can make (SRS section 2). `set` is trusted SQL from this table;
+// nothing from the request is ever put into the UPDATE.
+const TRANSITIONS = {
+  start: { from: ['called'], to: 'in_consultation', set: 'started_at = UTC_TIMESTAMP()' },
+  complete: { from: ['in_consultation'], to: 'completed', set: 'completed_at = UTC_TIMESTAMP()' },
+  skip: { from: ['called'], to: 'skipped', set: null },
+  recall: { from: ['called', 'skipped'], to: 'called', set: 'called_at = UTC_TIMESTAMP(), notified_at = NULL' },
+};
+
+export const STATE_ACTIONS = Object.keys(TRANSITIONS);
+
+// Completing never checks notes, prescriptions, labs or payments (FR-22): payment does not gate the queue.
+export async function changeStateService(action, id) {
+  if (!Object.hasOwn(TRANSITIONS, action)) throw new Error(`Unknown action: ${action}`);
+  const { from, to, set } = TRANSITIONS[action];
+  const today = todayInClinicTz();
+
+  return withDeadlockRetry(async (conn) => {
+    const rows = await lockTodayVisits(conn, today);
+    const row = rows.find((r) => r.id === id);
+
+    if (!row) {
+      const [exists] = await conn.query('SELECT id FROM visits WHERE id = ?', [id]);
+      if (exists.length === 0) throw new NotFoundError('Visit not found.');
+      throw new ConflictError('This visit is from an earlier day.');
+    }
+    if (!from.includes(row.status)) {
+      throw new ConflictError(`Cannot ${action} a visit that is ${row.status.replace(/_/g, ' ')}.`);
+    }
+    if (action === 'recall' && row.status === 'skipped' && hasActivePatient(rows, id)) {
+      throw new ConflictError(ACTIVE_CONFLICT);
+    }
+
+    await conn.query(`UPDATE visits SET status = ?${set ? `, ${set}` : ''} WHERE id = ?`, [to, id]);
+    return getVisitSummary(conn, id);
+  });
 }
