@@ -1,6 +1,6 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
-import PagePlaceholder from './components/PagePlaceholder/PagePlaceholder.jsx';
 import ProtectedRoute from './components/ProtectedRoute/ProtectedRoute.jsx';
+import Doctor from './pages/Doctor/Doctor.jsx';
 import Login from './pages/Login/Login.jsx';
 import Reception from './pages/Reception/Reception.jsx';
 import { useAuth } from './contexts/AuthContext.jsx';
@@ -25,12 +25,12 @@ export default function App() {
           </ProtectedRoute>
         }
       />
-      {/* protected: doctor only (placeholder until T-24) */}
+      {/* protected: doctor only */}
       <Route
         path="/doctor"
         element={
           <ProtectedRoute roles={['doctor']}>
-            <PagePlaceholder title="Doctor (T-24)" />
+            <Doctor />
           </ProtectedRoute>
         }
       />

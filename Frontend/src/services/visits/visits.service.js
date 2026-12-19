@@ -23,3 +23,14 @@ export async function markNotified(id) {
   const response = await api.post(`/visits/${id}/notified`);
   return response.data.data.visit;
 }
+
+// The doctor's queue actions. Each returns the updated visit; the server decides who is next.
+async function post(path) {
+  const response = await api.post(path);
+  return response.data.data.visit;
+}
+export const callNext = () => post('/visits/call-next');
+export const startVisit = (id) => post(`/visits/${id}/start`);
+export const completeVisit = (id) => post(`/visits/${id}/complete`);
+export const skipVisit = (id) => post(`/visits/${id}/skip`);
+export const recallVisit = (id) => post(`/visits/${id}/recall`);

@@ -7,6 +7,7 @@ import { saveAuth, loadAuth } from '../../lib/storage.js';
 vi.mock('../../services/auth/auth.service.js', () => ({ login: vi.fn() }));
 // These tests are about signing in and the route guards, not the reception page itself.
 vi.mock('../Reception/Reception.jsx', () => ({ default: () => <p>Reception page</p> }));
+vi.mock('../Doctor/Doctor.jsx', () => ({ default: () => <p>Doctor page</p> }));
 
 const { login } = await import('../../services/auth/auth.service.js');
 const { AuthProvider } = await import('../../contexts/AuthContext.jsx');
@@ -51,7 +52,7 @@ describe('Login page', () => {
     renderAt('/login');
     fill('doctor1', 'secret123');
     fireEvent.click(screen.getByRole('button', { name: 'Sign in' }));
-    expect(await screen.findByText('Doctor (T-24)')).toBeInTheDocument();
+    expect(await screen.findByText('Doctor page')).toBeInTheDocument();
   });
 
   it('sends no request when fields are empty', () => {
@@ -124,13 +125,13 @@ describe('Route guards', () => {
     first.unmount();
     saveAuth({ token: 't', user: doctor });
     renderAt('/reception');
-    expect(screen.getByText('Doctor (T-24)')).toBeInTheDocument();
+    expect(screen.getByText('Doctor page')).toBeInTheDocument();
   });
 
   it('keeps the user signed in after a refresh', () => {
     saveAuth({ token: 't', user: doctor });
     renderAt('/doctor');
-    expect(screen.getByText('Doctor (T-24)')).toBeInTheDocument();
+    expect(screen.getByText('Doctor page')).toBeInTheDocument();
   });
 
   it('skips /login when already signed in', () => {

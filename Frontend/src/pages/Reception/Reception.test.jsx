@@ -9,6 +9,7 @@ const cancelVisit = vi.hoisted(() => vi.fn());
 const markNotified = vi.hoisted(() => vi.fn());
 vi.mock('../../hooks/useQueue.js', () => ({ useQueue }));
 vi.mock('../../services/visits/visits.service.js', () => ({ cancelVisit, markNotified }));
+vi.mock('../Doctor/Doctor.jsx', () => ({ default: () => <p>Doctor page</p> }));
 vi.mock('../../lib/alert-sound.js', () => ({ playAlert: vi.fn(() => true), isAudioBlocked: () => false, resumeAudio: async () => true }));
 // The panel and the card dialog have their own tests; here they only show how the page drives them.
 vi.mock('../../components/RegistrationPanel/RegistrationPanel.jsx', () => ({
@@ -62,7 +63,7 @@ describe('Reception page: access', () => {
   it('keeps a doctor out and sends them to their own page', () => {
     renderPage('doctor');
     expect(screen.queryByText(/panel (ready|paused)/)).toBeNull();
-    expect(screen.getByText(/Doctor \(T-24\)/)).toBeInTheDocument();
+    expect(screen.getByText('Doctor page')).toBeInTheDocument();
   });
 
   it('sends a signed-out visitor to the login page', () => {
