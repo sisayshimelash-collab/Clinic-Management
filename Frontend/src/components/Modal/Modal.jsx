@@ -5,7 +5,8 @@ import Icon from '../Icon/Icon.jsx';
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 const SIZES = { sm: 'max-w-sm', md: 'max-w-md', lg: 'max-w-2xl' };
 
-export default function Modal({ open, onClose, title, children, size = 'md' }) {
+// `bare` drops the white panel (used by the ID card dialog, where the card itself is the panel).
+export default function Modal({ open, onClose, title, children, size = 'md', bare = false }) {
   const panelRef = useRef(null);
   const titleId = useId();
   const onCloseRef = useRef(onClose);
@@ -51,7 +52,7 @@ export default function Modal({ open, onClose, title, children, size = 'md' }) {
   if (!open) return null;
 
   return createPortal(
-    <div className="fixed inset-0 z-[75]">
+    <div className="modal-root fixed inset-0 z-[75]">
       <div className="no-print absolute inset-0 bg-slate-900/60" onClick={() => onCloseRef.current?.()} data-testid="modal-backdrop" />
       <div className="pointer-events-none absolute inset-0 grid place-items-center p-4">
         <div
@@ -60,15 +61,19 @@ export default function Modal({ open, onClose, title, children, size = 'md' }) {
           aria-modal="true"
           aria-labelledby={titleId}
           tabIndex={-1}
-          className={`pointer-events-auto w-full ${SIZES[size] || SIZES.md} animate-pop rounded-2xl bg-white p-5 shadow-2xl`}
+          className={`modal-panel pointer-events-auto w-full ${SIZES[size] || SIZES.md} animate-pop ${
+            bare ? '' : 'rounded-2xl bg-white p-5 shadow-2xl'
+          }`}
         >
-          <div className="mb-4 flex items-center justify-between">
+          <div className={`no-print mb-4 flex items-center justify-between ${bare ? 'text-white' : ''}`}>
             <h3 id={titleId} className="text-lg font-bold">{title}</h3>
             <button
               type="button"
               onClick={() => onCloseRef.current?.()}
               aria-label="Close"
-              className="grid h-9 w-9 place-items-center rounded-lg text-slate-500 hover:bg-slate-100"
+              className={`grid h-9 w-9 place-items-center rounded-lg ${
+                bare ? 'text-white hover:bg-white/10' : 'text-slate-500 hover:bg-slate-100'
+              }`}
             >
               <Icon name="x" />
             </button>

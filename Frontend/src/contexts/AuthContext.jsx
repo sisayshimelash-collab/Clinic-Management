@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import { loadAuth, saveAuth, clearAuth } from '../lib/storage.js';
+import { clearClinicCache } from '../hooks/useClinic.js';
 import { disconnectSocket, setUnauthorizedHandler } from '../services/core/socket.client.js';
 
 const AuthContext = createContext(null);
@@ -18,6 +19,7 @@ export function AuthProvider({ children }) {
       },
       logout() {
         disconnectSocket();
+        clearClinicCache();
         clearAuth();
         setAuth(null);
       },
