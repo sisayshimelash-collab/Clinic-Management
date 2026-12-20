@@ -8,6 +8,11 @@ const useQueue = vi.hoisted(() => vi.fn());
 const svc = vi.hoisted(() => ({ callNext: vi.fn(), startVisit: vi.fn(), completeVisit: vi.fn(), skipVisit: vi.fn(), recallVisit: vi.fn() }));
 vi.mock('../../hooks/useQueue.js', () => ({ useQueue }));
 vi.mock('../../services/visits/visits.service.js', () => svc);
+const getMedicalInfo = vi.hoisted(() => vi.fn());
+const searchPatients = vi.hoisted(() => vi.fn());
+vi.mock('../../services/medical/medical.service.js', () => ({ getMedicalInfo }));
+vi.mock('../../services/patients/patients.service.js', () => ({ searchPatients }));
+vi.mock('../PatientProfile/PatientProfile.jsx', () => ({ default: () => <p>Profile page</p> }));
 vi.mock('../Reception/Reception.jsx', () => ({ default: () => <p>Reception page</p> }));
 
 const { AuthProvider } = await import('../../contexts/AuthContext.jsx');
@@ -33,11 +38,12 @@ function renderPage(role = 'doctor') {
   );
 }
 const btn = (name) => screen.getAllByRole('button', { name });
-const card = () => screen.getByText('Current patient').closest('div.rounded-2xl');
+const card = () => screen.getByRole('heading', { name: 'Current patient' }).closest('div.rounded-2xl');
 
 beforeEach(() => {
   localStorage.clear();
-  for (const fn of [useQueue, reload, upsert, ...Object.values(svc)]) fn.mockReset();
+  for (const fn of [useQueue, reload, upsert, getMedicalInfo, searchPatients, ...Object.values(svc)]) fn.mockReset();
+  getMedicalInfo.mockReturnValue(new Promise(() => {})); // stays pending unless a test sets an answer
   useQueue.mockReturnValue(queue());
 });
 
@@ -254,5 +260,60 @@ describe('Doctor page: states', () => {
     useQueue.mockReturnValue(queue([visit(13, 'waiting')], { connected: false }));
     renderPage();
     expect(screen.getByRole('button', { name: 'Call Next' })).toBeDisabled();
+  });
+});
+
+describe('Doctor page: profile links and allergy warning', () => {
+  const inRoom = [visit(12, 'in_consultation', { started_at: '2026-12-19T07:41:00Z' }), visit(13, 'waiting')];
+
+  it('shows Open profile, Continue current patient and the sidebar link only while someone is in the room', () => {
+    renderPage();
+    expect(screen.queryByRole('link', { name: /Open profile/ })).toBeNull();
+    expect(screen.queryByText('Continue current patient')).toBeNull();
+    expect(screen.getByText('Current patient', { selector: 'span' }).closest('[aria-disabled="true"]')).not.toBeNull();
+  });
+
+  it('links to the current patient profile from the hero, the card, the quick action and the sidebar', () => {
+    useQueue.mockReturnValue(queue(inRoom));
+    renderPage();
+    const hrefs = screen.getAllByRole('link').map((a) => a.getAttribute('href')).filter((h) => h === '/doctor/patients/12');
+    expect(hrefs.length).toBeGreaterThanOrEqual(4);
+    expect(screen.getByText('Continue current patient')).toBeInTheDocument();
+  });
+
+  it('opens the profile route for the doctor', async () => {
+    useQueue.mockReturnValue(queue(inRoom));
+    renderPage();
+    fireEvent.click(within(card()).getByRole('link', { name: /Open profile/ }));
+    expect(await screen.findByText('Profile page')).toBeInTheDocument();
+  });
+
+  it('shows the allergy warning on the current patient card', async () => {
+    getMedicalInfo.mockResolvedValue({ allergies: ['Penicillin', 'Sulfa drugs'] });
+    useQueue.mockReturnValue(queue(inRoom));
+    renderPage();
+    expect(await within(card()).findByText(/Penicillin, Sulfa drugs/)).toBeInTheDocument();
+    expect(getMedicalInfo).toHaveBeenCalledWith(12);
+  });
+
+  it('shows nothing when there are no allergies, and says so when the load fails', async () => {
+    useQueue.mockReturnValue(queue(inRoom));
+    const { unmount } = renderPage();
+    await waitFor(() => expect(getMedicalInfo).toHaveBeenCalled());
+    expect(within(card()).queryByText(/Allergies/)).toBeNull();
+    unmount();
+    getMedicalInfo.mockRejectedValue(new Error('x'));
+    renderPage();
+    expect(await within(card()).findByText('Allergies could not be loaded')).toBeInTheDocument();
+  });
+
+  it('Find a patient opens a search and selecting a result goes to that profile', async () => {
+    searchPatients.mockResolvedValue([{ id: 77, patient_number: 'P-000077', full_name: 'Zed Zewdu', phone: null, birth_date: null, age: 40, sex: 'male' }]);
+    renderPage();
+    fireEvent.click(screen.getByRole('button', { name: /Find a patient/ }));
+    const input = await screen.findByRole('combobox');
+    fireEvent.change(input, { target: { value: 'Zed' } });
+    fireEvent.click(await screen.findByText('Zed Zewdu'));
+    expect(await screen.findByText('Profile page')).toBeInTheDocument();
   });
 });

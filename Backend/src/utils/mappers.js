@@ -41,3 +41,22 @@ export function toVisitSummary(row) {
     },
   };
 }
+
+// One past visit in a patient's history. Reception gets the date and the reason only; the doctor also
+// gets a summary of what was recorded at that visit.
+export function toHistoryVisit(row, role) {
+  const visit = { id: row.id, visit_date: row.visit_date, reason: row.reason };
+  if (role !== 'doctor') return visit;
+  return {
+    ...visit,
+    queue_number: row.queue_number,
+    status: row.status,
+    records: {
+      has_notes: Boolean(Number(row.has_notes)),
+      notes_excerpt: row.notes_excerpt ?? null,
+      medicine_count: Number(row.medicine_count),
+      lab_result_count: Number(row.lab_result_count),
+      attachment_count: Number(row.attachment_count),
+    },
+  };
+}

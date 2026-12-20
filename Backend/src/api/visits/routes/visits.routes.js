@@ -13,6 +13,8 @@ import {
   skipVisitController,
   startVisitController,
 } from '../controller/visits.controller.js';
+import { putVisitNotesValidation } from '../../medical/validations/medical.validation.js';
+import { getVisitNotesController, putVisitNotesController } from '../../medical/controller/medical.controller.js';
 
 const router = Router();
 
@@ -26,5 +28,7 @@ router.post('/:id/skip', authenticate, authorize('doctor'), visitIdValidation, s
 router.post('/:id/recall', authenticate, authorize('doctor'), visitIdValidation, recallVisitController);
 router.post('/:id/cancel', authenticate, authorize('reception'), visitIdValidation, cancelVisitController);
 router.post('/:id/notified', authenticate, authorize('reception'), visitIdValidation, markNotifiedController);
+router.get('/:id/notes', authenticate, authorize('doctor'), visitIdValidation, getVisitNotesController);
+router.put('/:id/notes', authenticate, authorize('doctor'), putVisitNotesValidation, putVisitNotesController);
 
 export default router;

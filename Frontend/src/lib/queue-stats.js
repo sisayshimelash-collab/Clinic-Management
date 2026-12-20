@@ -28,7 +28,7 @@ export function pendingCall(visits) {
 }
 
 export function formatClockTime(iso) {
-  if (!iso) return '';
+  if (!iso || Number.isNaN(new Date(iso).getTime())) return ''; // a bad value must never crash a page
   return new Intl.DateTimeFormat('en-GB', { timeZone: timeZone(), hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date(iso));
 }
 
