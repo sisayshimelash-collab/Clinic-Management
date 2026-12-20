@@ -84,3 +84,9 @@ export const editPatientValidation = [
     .isIn(['female', 'male']).withMessage('Sex must be female or male.'),
   validate,
 ];
+
+// For routes that act on one patient: /api/patients/:id/...
+export const patientIdValidation = [
+  param('id').isInt({ min: 1, max: 4294967295, allow_leading_zeroes: false }).withMessage('Invalid patient id.').toInt(),
+  validate,
+];
