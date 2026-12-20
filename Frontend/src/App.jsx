@@ -1,6 +1,7 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
 import ProtectedRoute from './components/ProtectedRoute/ProtectedRoute.jsx';
 import Doctor from './pages/Doctor/Doctor.jsx';
+import PatientProfile from './pages/PatientProfile/PatientProfile.jsx';
 import Login from './pages/Login/Login.jsx';
 import Reception from './pages/Reception/Reception.jsx';
 import { useAuth } from './contexts/AuthContext.jsx';
@@ -31,6 +32,14 @@ export default function App() {
         element={
           <ProtectedRoute roles={['doctor']}>
             <Doctor />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/doctor/patients/:id"
+        element={
+          <ProtectedRoute roles={['doctor']}>
+            <PatientProfile />
           </ProtectedRoute>
         }
       />

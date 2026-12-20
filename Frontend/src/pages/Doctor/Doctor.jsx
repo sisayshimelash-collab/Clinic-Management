@@ -1,7 +1,10 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import AppShell from '../../components/AppShell/AppShell.jsx';
 import ErrorState from '../../components/ErrorState/ErrorState.jsx';
 import QuickAction from '../../components/QuickAction/QuickAction.jsx';
+import Modal from '../../components/Modal/Modal.jsx';
+import PatientSearch from '../../components/RegistrationPanel/PatientSearch.jsx';
 import SectionHeading from '../../components/SectionHeading/SectionHeading.jsx';
 import StatTile from '../../components/StatTile/StatTile.jsx';
 import { useToast } from '../../components/Toast/ToastProvider.jsx';
@@ -20,6 +23,9 @@ export default function Doctor() {
   const toast = useToast();
   const { visits, loading, error, connected, reload, upsert } = useQueue();
   const [busy, setBusy] = useState(false);
+  const [findOpen, setFindOpen] = useState(false);
+  const { hash } = useLocation();
+  const navigate = useNavigate();
   const busyRef = useRef(false); // blocks a second click before React re-renders
 
   const current = visits.find((v) => v.status === 'called' || v.status === 'in_consultation');
@@ -31,6 +37,16 @@ export default function Doctor() {
   const canCall = !loading && connected && !current && waiting.length > 0 && !busy;
   const canRecall = !loading && connected && !current && !busy;
   const disabled = busy || !connected;
+
+  // The sidebar's "Find patient" link is /doctor#find.
+  useEffect(() => {
+    if (hash === '#find') setFindOpen(true);
+  }, [hash]);
+
+  function closeFind() {
+    setFindOpen(false);
+    if (hash === '#find') navigate('/doctor', { replace: true });
+  }
 
   async function run(action, message) {
     if (busyRef.current) return;
@@ -85,7 +101,7 @@ export default function Doctor() {
     : '';
 
   return (
-    <AppShell active="Dashboard" breadcrumb="Dashboard" connected={connected}>
+    <AppShell active="Dashboard" breadcrumb="Dashboard" connected={connected} currentPatientId={current?.patient?.id ?? null}>
       {error ? (
         <div className="rounded-2xl border border-slate-200/80 bg-white shadow-card">
           <ErrorState title="Could not load the queue" description={error} onRetry={reload} />
@@ -118,7 +134,14 @@ export default function Doctor() {
               </p>
             </div>
           )}
-          <div className="flex flex-wrap gap-3">{heroMain}</div>
+          <div className="flex flex-wrap gap-3">
+            {heroMain}
+            {current ? (
+              <Link to={`/doctor/patients/${current.patient.id}`} className="inline-flex min-h-[44px] items-center rounded-xl bg-white/15 px-5 py-3 font-semibold hover:bg-white/25">
+                Open profile →
+              </Link>
+            ) : null}
+          </div>
         </div>
       </div>
 
@@ -141,6 +164,16 @@ export default function Doctor() {
       <section>
         <SectionHeading title="Quick Actions" description="Call Next is locked while a patient is active." />
         <div className="grid gap-4 md:grid-cols-2">
+          {current ? (
+            <QuickAction
+              icon="stetho"
+              tone="emerald"
+              title="Continue current patient"
+              description={`#${current.queue_number} ${current.patient.full_name}`}
+              href={`/doctor/patients/${current.patient.id}`}
+            />
+          ) : null}
+          <QuickAction icon="search" tone="sky" title="Find a patient" description="Open any patient's profile" onClick={() => setFindOpen(true)} />
           <QuickAction
             icon="volume"
             tone={canCall ? 'violet' : 'slate'}
@@ -169,6 +202,16 @@ export default function Doctor() {
           <SkippedList visits={skipped} canRecall={canRecall} busy={disabled} onRecall={doRecall} />
         </div>
       </section>
+      <Modal open={findOpen} onClose={closeFind} title="Find a patient" size="md">
+        <PatientSearch
+          stepLabel={false}
+          emptyMessage="No patient found."
+          onSelect={(p) => {
+            setFindOpen(false);
+            navigate(`/doctor/patients/${p.id}`);
+          }}
+        />
+      </Modal>
     </AppShell>
   );
 }

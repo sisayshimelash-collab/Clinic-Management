@@ -3,12 +3,12 @@ import Sidebar from '../Sidebar/Sidebar.jsx';
 import Topbar from '../Topbar/Topbar.jsx';
 import ConnectionBanner from '../ConnectionBanner/ConnectionBanner.jsx';
 
-export default function AppShell({ active, breadcrumb, connected = true, actions, children }) {
+export default function AppShell({ active, breadcrumb, connected = true, actions, currentPatientId = null, children }) {
   const [drawerOpen, setDrawerOpen] = useState(false);
 
   return (
     <div className="flex">
-      <Sidebar active={active} open={drawerOpen} onClose={() => setDrawerOpen(false)} />
+      <Sidebar active={active} currentPatientId={currentPatientId} open={drawerOpen} onClose={() => setDrawerOpen(false)} />
       {drawerOpen ? (
         <div
           data-testid="drawer-backdrop"

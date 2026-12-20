@@ -17,3 +17,15 @@ export async function updatePatient(id, changes) {
   const response = await api.patch(`/patients/${id}`, changes);
   return response.data.data.patient;
 }
+
+// GET /api/patients/:id -> one patient's identity (no medical data)
+export async function getPatient(id) {
+  const response = await api.get(`/patients/${id}`);
+  return response.data.data.patient;
+}
+
+// GET /api/patients/:id/visits -> past visits, newest first (doctor shape, with `records`)
+export async function getPatientVisits(id) {
+  const response = await api.get(`/patients/${id}/visits`);
+  return response.data.data.visits;
+}

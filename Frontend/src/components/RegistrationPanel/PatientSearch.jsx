@@ -9,7 +9,7 @@ import { formatPhone } from '../../lib/phone.js';
 const DEBOUNCE_MS = 250;
 
 // Step 1: find the patient by name, phone or patient number.
-export default function PatientSearch({ onSelect, inputRef, disabled = false }) {
+export default function PatientSearch({ onSelect, inputRef, disabled = false, stepLabel = true, emptyMessage = 'No patient found. Add a new patient below.' }) {
   const listId = useId();
   const [query, setQuery] = useState('');
   const [results, setResults] = useState([]);
@@ -71,10 +71,12 @@ export default function PatientSearch({ onSelect, inputRef, disabled = false }) 
 
   return (
     <div>
-      <p className="mb-2 flex items-center gap-2 text-sm font-semibold">
-        <span className="grid h-6 w-6 place-items-center rounded-full bg-brand-600 text-xs text-white">1</span>
-        Find the patient
-      </p>
+      {stepLabel ? (
+        <p className="mb-2 flex items-center gap-2 text-sm font-semibold">
+          <span className="grid h-6 w-6 place-items-center rounded-full bg-brand-600 text-xs text-white">1</span>
+          Find the patient
+        </p>
+      ) : null}
       <div className="relative">
         <span className="absolute left-3 top-3 text-slate-400"><Icon name="search" className="h-4 w-4" /></span>
         <input
@@ -102,7 +104,7 @@ export default function PatientSearch({ onSelect, inputRef, disabled = false }) 
       ) : null}
       {status === 'done' && results.length === 0 ? (
         <p className="mt-2 rounded-xl bg-slate-50 px-3 py-2.5 text-sm text-slate-600">
-          No patient found. Add a new patient below.
+          {emptyMessage}
         </p>
       ) : null}
 

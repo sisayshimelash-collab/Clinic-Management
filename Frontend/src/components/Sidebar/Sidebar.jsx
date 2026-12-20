@@ -4,7 +4,7 @@ import { useAuth } from '../../contexts/AuthContext.jsx';
 import { initials } from '../../lib/patient.js';
 import { NAV, ROLE_LABEL } from '../AppShell/nav.config.js';
 
-export default function Sidebar({ active, open = false, onClose }) {
+export default function Sidebar({ active, open = false, onClose, currentPatientId = null }) {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const groups = NAV[user?.role] || [];
@@ -37,10 +37,24 @@ export default function Sidebar({ active, open = false, onClose }) {
             <div className="space-y-1">
               {g.items.map((item) => {
                 const on = item.label === active;
+                if (item.current && currentPatientId == null) {
+                  return (
+                    <span
+                      key={item.label}
+                      aria-disabled="true"
+                      title="Nobody is in the room"
+                      className="flex cursor-not-allowed items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-slate-400"
+                    >
+                      <Icon name={item.icon} />
+                      {item.label}
+                    </span>
+                  );
+                }
+                const to = item.current ? `/doctor/patients/${currentPatientId}` : item.href;
                 return (
                   <Link
                     key={item.label}
-                    to={item.href}
+                    to={to}
                     onClick={onClose}
                     aria-current={on ? 'page' : undefined}
                     className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm ${
