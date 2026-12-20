@@ -7,7 +7,7 @@ import { clinicToday } from '../../lib/clinic-date.js';
 
 const useQueue = vi.hoisted(() => vi.fn());
 const patientsSvc = vi.hoisted(() => ({ getPatient: vi.fn(), getPatientVisits: vi.fn(), searchPatients: vi.fn() }));
-const medicalSvc = vi.hoisted(() => ({ getMedicalInfo: vi.fn(), saveMedicalInfo: vi.fn() }));
+const medicalSvc = vi.hoisted(() => ({ getMedicalInfo: vi.fn(), saveMedicalInfo: vi.fn(), getVisitNotes: vi.fn(), saveVisitNotes: vi.fn() }));
 const visitsSvc = vi.hoisted(() => ({ startVisit: vi.fn(), completeVisit: vi.fn() }));
 vi.mock('../../hooks/useQueue.js', () => ({ useQueue }));
 vi.mock('../../services/patients/patients.service.js', () => patientsSvc);
@@ -49,6 +49,7 @@ beforeEach(() => {
   patientsSvc.getPatient.mockResolvedValue(patient);
   patientsSvc.getPatientVisits.mockResolvedValue([hv(3, today, 'Chest pain', 'in_consultation'), hv(2, '2026-10-02', 'Follow-up', 'completed', rec({ has_notes: true, medicine_count: 2 })), hv(1, '2026-06-11', 'Dizziness')]);
   medicalSvc.getMedicalInfo.mockResolvedValue(medical());
+  medicalSvc.getVisitNotes.mockImplementation(async (id) => ({ visit_id: id, symptoms: '', findings: '', advice: '', updated_at: null }));
 });
 
 describe('PatientProfile: access and ids', () => {
@@ -133,8 +134,8 @@ describe('PatientProfile: loaded', () => {
     expect(buttons[0]).toHaveAttribute('aria-current', 'true');
     const second = screen.getByRole('button', { name: /02 Oct 2026/ });
     fireEvent.click(second);
-    expect(second).toHaveAttribute('aria-current', 'true');
-    expect(screen.getByText(/Visit notes · 02 Oct 2026/)).toBeInTheDocument();
+    await waitFor(() => expect(second).toHaveAttribute('aria-current', 'true'));
+    expect(await screen.findByText(/Visit notes · 02 Oct 2026/)).toBeInTheDocument();
   });
 
   it('defaults to today\'s active visit even when it is not the newest entry', async () => {
@@ -165,7 +166,7 @@ describe('PatientProfile: header and today\'s visit', () => {
   it('follows today\'s visit live: called, then in consultation, then completed', async () => {
     useQueue.mockReturnValue(queue([queueVisit(3, 'called')]));
     const { unmount } = renderAt();
-    expect(await screen.findByRole('button', { name: 'Start consultation' })).toBeEnabled();
+    expect((await screen.findAllByRole('button', { name: 'Start consultation' }))[0]).toBeEnabled();
     unmount();
     useQueue.mockReturnValue(queue([queueVisit(3, 'in_consultation')]));
     const second = renderAt();
@@ -185,7 +186,7 @@ describe('PatientProfile: header and today\'s visit', () => {
     visitsSvc.startVisit.mockReturnValue(new Promise((r) => { finish = r; }));
     useQueue.mockReturnValue(queue([queueVisit(3, 'called')]));
     renderAt();
-    const b = await screen.findByRole('button', { name: 'Start consultation' });
+    const b = (await screen.findAllByRole('button', { name: 'Start consultation' }))[0];
     fireEvent.click(b);
     fireEvent.click(b);
     expect(visitsSvc.startVisit).toHaveBeenCalledTimes(1);
@@ -245,5 +246,90 @@ describe('PatientProfile: privacy', () => {
     expect(JSON.stringify({ ...sessionStorage })).not.toMatch(/Penicillin|Hypertension/);
     spies.forEach((s) => expect(s).not.toHaveBeenCalled());
     spies.forEach((s) => s.mockRestore());
+  });
+});
+
+describe('PatientProfile: notes and the visit buttons', () => {
+  const inRoom = () => {
+    patientsSvc.getPatientVisits.mockResolvedValue([hv(3, today, 'Chest pain', 'in_consultation'), hv(2, '2026-10-02', 'Follow-up')]);
+    useQueue.mockReturnValue(queue([queueVisit(3, 'in_consultation')]));
+    medicalSvc.saveVisitNotes.mockImplementation(async (id, v) => ({ visit_id: id, ...v, updated_at: '2026-12-20T07:51:00.000Z' }));
+  };
+
+  it('writes notes for today\'s visit in the Notes tab', async () => {
+    inRoom();
+    renderAt();
+    const symptoms = await screen.findByLabelText('Symptoms');
+    fireEvent.change(symptoms, { target: { value: 'Itchy rash' } });
+    fireEvent.blur(symptoms);
+    await waitFor(() => expect(medicalSvc.saveVisitNotes).toHaveBeenCalledWith(3, { symptoms: 'Itchy rash', findings: '', advice: '' }));
+  });
+
+  it('Complete visit saves unsaved notes first, then completes', async () => {
+    inRoom();
+    const order = [];
+    medicalSvc.saveVisitNotes.mockImplementation(async (id, v) => { order.push('save'); return { visit_id: id, ...v, updated_at: 'x' }; });
+    visitsSvc.completeVisit.mockImplementation(async () => { order.push('complete'); return queueVisit(3, 'completed'); });
+    renderAt();
+    fireEvent.change(await screen.findByLabelText('Symptoms'), { target: { value: 'typed, not yet saved' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Complete visit' }));
+    await waitFor(() => expect(visitsSvc.completeVisit).toHaveBeenCalledWith(3));
+    expect(order).toEqual(['save', 'complete']);
+  });
+
+  it('Complete visit still completes when the save fails, and says the notes were not saved', async () => {
+    inRoom();
+    medicalSvc.saveVisitNotes.mockRejectedValue(new ApiError({ status: 500, message: 'Something went wrong.' }));
+    visitsSvc.completeVisit.mockResolvedValue(queueVisit(3, 'completed'));
+    renderAt();
+    fireEvent.change(await screen.findByLabelText('Symptoms'), { target: { value: 'x' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Complete visit' }));
+    expect(await screen.findByText(/Notes were not saved/)).toBeInTheDocument();
+    await waitFor(() => expect(visitsSvc.completeVisit).toHaveBeenCalledWith(3));
+    expect(screen.getByLabelText('Symptoms')).toHaveValue('x'); // the text is still on screen
+  });
+
+  it('Complete visit with all boxes empty completes without saving anything', async () => {
+    inRoom();
+    visitsSvc.completeVisit.mockResolvedValue(queueVisit(3, 'completed'));
+    renderAt();
+    await screen.findByLabelText('Symptoms');
+    fireEvent.click(screen.getByRole('button', { name: 'Complete visit' }));
+    await waitFor(() => expect(visitsSvc.completeVisit).toHaveBeenCalledWith(3));
+    expect(medicalSvc.saveVisitNotes).not.toHaveBeenCalled();
+  });
+
+  it('switching visits saves first, and is refused (staying put) when the save fails', async () => {
+    inRoom();
+    medicalSvc.saveVisitNotes.mockRejectedValue(new ApiError({ status: 500, message: 'Something went wrong.' }));
+    renderAt();
+    fireEvent.change(await screen.findByLabelText('Symptoms'), { target: { value: 'unsaved' } });
+    const old = screen.getByRole('button', { name: /02 Oct 2026/ });
+    fireEvent.click(old);
+    expect(await screen.findByText(/notes are not saved yet/i)).toBeInTheDocument();
+    expect(old).not.toHaveAttribute('aria-current');
+    expect(screen.getByLabelText('Symptoms')).toHaveValue('unsaved');
+  });
+
+  it('switching to an earlier visit shows it read-only once the notes are saved', async () => {
+    inRoom();
+    renderAt();
+    fireEvent.change(await screen.findByLabelText('Symptoms'), { target: { value: 'saved first' } });
+    fireEvent.click(screen.getByRole('button', { name: /02 Oct 2026/ }));
+    await waitFor(() => expect(screen.getByText('Read only')).toBeInTheDocument());
+    expect(medicalSvc.saveVisitNotes).toHaveBeenCalledWith(3, { symptoms: 'saved first', findings: '', advice: '' });
+    expect(screen.getByLabelText('Symptoms')).toHaveAttribute('readonly');
+  });
+
+  it('a called visit offers Start consultation inside the Notes tab', async () => {
+    patientsSvc.getPatientVisits.mockResolvedValue([hv(3, today, 'Chest pain', 'called')]);
+    useQueue.mockReturnValue(queue([queueVisit(3, 'called')]));
+    visitsSvc.startVisit.mockResolvedValue(queueVisit(3, 'in_consultation'));
+    renderAt();
+    expect(await screen.findByText('Start the consultation to write notes')).toBeInTheDocument();
+    const buttons = screen.getAllByRole('button', { name: 'Start consultation' });
+    expect(buttons).toHaveLength(2);
+    fireEvent.click(buttons[1]);
+    await waitFor(() => expect(visitsSvc.startVisit).toHaveBeenCalledWith(3));
   });
 });

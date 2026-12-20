@@ -47,12 +47,15 @@ export default function PatientProfile() {
   const [picked, setPicked] = useState(null);
   const [busy, setBusy] = useState(false);
   const busyRef = useRef(false);
+  const flushNotes = useRef(null); // set by the open notes editor; saves what is on screen and says if it worked
 
   const todayVisit = patientId ? pickTodayVisit(queue.visits, patientId) : null;
   const current = queue.visits.find((v) => v.status === 'called' || v.status === 'in_consultation');
   const history = profile.history.data ?? [];
   const activeToday = history.find((v) => v.id === todayVisit?.id && (v.status === 'in_consultation' || v.status === 'called'));
-  const selected = history.find((v) => v.id === picked) ?? activeToday ?? history[0] ?? null;
+  const chosen = history.find((v) => v.id === picked) ?? activeToday ?? history[0] ?? null;
+  // The queue is live, the history is reloaded after actions: for today's visit trust the queue's status.
+  const selected = chosen && todayVisit && chosen.id === todayVisit.id ? { ...chosen, status: todayVisit.status } : chosen;
 
   async function run(action, message) {
     if (busyRef.current) return;
@@ -72,7 +75,23 @@ export default function PatientProfile() {
     }
   }
   const doStart = (v) => run(() => startVisit(v.id), () => `Consultation started: #${v.queue_number}`);
-  const doComplete = (v) => run(() => completeVisit(v.id), () => `Completed: #${v.queue_number}`);
+  // Complete saves unsaved notes first, then completes even if that save failed (FR-22). Nothing is lost
+  // silently: a failed save is reported.
+  const doComplete = async (v) => {
+    const saved = await (flushNotes.current?.() ?? true);
+    if (!saved) toast.show('Notes were not saved. Press Retry in the Notes tab.', 'error');
+    await run(() => completeVisit(v.id), () => `Completed: #${v.queue_number}`);
+  };
+  // Another visit is selected only after the notes on screen are saved; if saving fails we stay here.
+  async function selectVisit(id) {
+    if (id === selected?.id) return;
+    const saved = await (flushNotes.current?.() ?? true);
+    if (!saved) {
+      toast.show('The notes are not saved yet. Press Retry before switching visits.', 'error');
+      return;
+    }
+    setPicked(id);
+  }
 
   const { patient } = profile;
   const notFound = patientId === null || patient.error?.status === 404;
@@ -120,11 +139,17 @@ export default function PatientProfile() {
               <VisitHistory
                 section={profile.history}
                 selectedId={selected?.id}
-                onSelect={setPicked}
+                onSelect={selectVisit}
                 onRetry={profile.reloadHistory}
               />
             </div>
-            <ProfileTabs visit={selected} />
+            <ProfileTabs
+              visit={selected}
+              connected={queue.connected}
+              busy={busy}
+              flushRef={flushNotes}
+              onStart={todayVisit?.status === 'called' && selected?.id === todayVisit.id ? () => doStart(todayVisit) : undefined}
+            />
           </div>
         </>
       )}

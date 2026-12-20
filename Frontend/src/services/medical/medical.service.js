@@ -11,3 +11,15 @@ export async function saveMedicalInfo(id, { blood_type, allergies, chronic_condi
   const response = await api.put(`/patients/${id}/medical-info`, { blood_type, allergies, chronic_conditions });
   return response.data.data.medical_info;
 }
+
+// GET /api/visits/:id/notes -> { visit_id, symptoms, findings, advice, updated_at } (blank texts when none yet)
+export async function getVisitNotes(visitId) {
+  const response = await api.get(`/visits/${visitId}/notes`);
+  return response.data.data.notes;
+}
+
+// PUT /api/visits/:id/notes replaces all three texts and returns the saved notes with updated_at.
+export async function saveVisitNotes(visitId, { symptoms, findings, advice }) {
+  const response = await api.put(`/visits/${visitId}/notes`, { symptoms, findings, advice });
+  return response.data.data.notes;
+}

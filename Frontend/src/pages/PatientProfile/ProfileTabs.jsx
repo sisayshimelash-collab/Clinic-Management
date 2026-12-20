@@ -1,8 +1,8 @@
-import { formatVisitDate } from '../../lib/clinic-date.js';
+import NotesTab from './NotesTab.jsx';
 
-// Only the Notes tab exists so far. Its content is built in T-29; the other tabs arrive with
-// Milestones 4 and 5, and tabs without content are not shown.
-export default function ProfileTabs({ visit }) {
+// Only the Notes tab exists so far. The Prescriptions, Labs and Files tabs arrive with Milestones 4
+// and 5, and tabs without content are not shown.
+export default function ProfileTabs({ visit, connected, onStart, busy, flushRef }) {
   return (
     <div className="min-w-0 self-start rounded-2xl border border-slate-200/80 bg-white shadow-card xl:col-span-2">
       <div role="tablist" className="flex gap-1 overflow-x-auto border-b border-slate-200 px-4 pt-3 text-sm">
@@ -17,12 +17,8 @@ export default function ProfileTabs({ visit }) {
           Notes
         </button>
       </div>
-      <div role="tabpanel" id="panel-notes" aria-labelledby="tab-notes" className="space-y-3 p-6">
-        {visit ? (
-          <p className="font-semibold">Visit notes · {formatVisitDate(visit.visit_date)}</p>
-        ) : (
-          <p className="text-sm text-slate-500">Select a visit from the history to see its notes.</p>
-        )}
+      <div role="tabpanel" id="panel-notes" aria-labelledby="tab-notes">
+        <NotesTab visit={visit} connected={connected} onStart={onStart} busy={busy} flushRef={flushRef} />
       </div>
     </div>
   );

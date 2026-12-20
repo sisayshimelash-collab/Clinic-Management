@@ -37,6 +37,7 @@ describe('time text', () => {
   it('uses the clinic time zone (UTC+3)', () => {
     expect(formatClockTime('2026-12-19T04:30:00Z')).toBe('07:30');
     expect(formatClockTime(null)).toBe('');
+    expect(formatClockTime('not a date')).toBe('');
     expect(greeting(new Date('2026-12-19T04:00:00Z'))).toBe('Good morning'); // 07:00
     expect(greeting(new Date('2026-12-19T10:00:00Z'))).toBe('Good afternoon'); // 13:00
     expect(greeting(new Date('2026-12-19T16:00:00Z'))).toBe('Good evening'); // 19:00
