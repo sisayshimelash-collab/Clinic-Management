@@ -28,7 +28,7 @@ export default function Stepper({ status }) {
                 <span className={`grid h-8 w-8 place-items-center rounded-full text-xs font-bold ${circle}`}>
                   {done ? <Icon name="check" className="h-4 w-4" /> : i + 1}
                 </span>
-                <span className={`hidden text-sm sm:inline ${text}`}>{label}</span>
+                <span className={`text-sm ${now ? "inline" : "hidden lg:inline"} ${text}`}>{label}</span>
               </span>
               {last ? null : (
                 <span className={`mx-3 h-0.5 flex-1 rounded ${done ? 'bg-brand-600' : 'bg-slate-200'}`} />

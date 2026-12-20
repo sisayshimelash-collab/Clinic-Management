@@ -15,3 +15,16 @@ export function signToken(user) {
 export function verifyToken(token) {
   return jwt.verify(token, env.JWT_SECRET, { algorithms: ['HS256'] });
 }
+
+const ROLES = ['reception', 'doctor'];
+
+// Verifies a token and returns { id, role, name, exp } (exp in seconds since 1970).
+// Throws unless it is a token this API issued. Used by both the HTTP middleware and the socket handshake.
+export function readUserFromToken(token) {
+  const payload = verifyToken(token);
+  const id = Number(payload.sub);
+  if (!Number.isInteger(id) || id < 1 || !ROLES.includes(payload.role)) {
+    throw new Error('Not a token this API issues');
+  }
+  return { id, role: payload.role, name: payload.name, exp: payload.exp };
+}

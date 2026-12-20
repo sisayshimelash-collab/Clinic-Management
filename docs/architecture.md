@@ -31,6 +31,30 @@ Rules to keep:
 - **`visits.notes` is intentionally absent.** Medical notes live in `visit_notes`, which reception cannot read.
 - **Payments never gate the queue.** A visit can be called with or without a payment.
 
+## Real-time
+
+Socket.IO runs on the same HTTP server and port as the API (`src/realtime/socket.js`).
+
+- **Connecting.** The client calls `io(API_URL, { auth: { token } })` with the same JWT the API uses. A missing,
+  invalid or expired token fails the handshake with `connect_error: unauthorized`. CORS allows only `CLIENT_ORIGIN`.
+- **Rooms.** Each socket joins `role:reception` or `role:doctor`. A socket is disconnected when its token expires.
+- **Server to client only.** Clients send nothing in version 1; the server has no handlers for client events.
+- **Events.**
+
+| Event | Sent when | Payload |
+| --- | --- | --- |
+| `visit:created` | Reception registers a visit | `{ visit }` |
+| `visit:called` | Doctor calls or recalls a patient | `{ visit }` |
+| `visit:notified` | Reception marks the patient notified | `{ visit }` |
+| `visit:updated` | Start, complete, skip or cancel | `{ visit }` |
+
+  Reception and doctor both receive all four. `prescription:sent` and `prescription:printed` are added in
+  Milestone 4.
+- **No medical data.** `visit` is the visit summary (visit fields, status, timestamps and the patient's basic
+  details). Never notes, prescriptions, labs, files, allergies or payments.
+- **Who emits.** Controllers call `emitEvent(name, payload)` after the service has returned, which means the
+  transaction has committed. Services never import `socket.js`. An unknown event name throws.
+
 ## Seeding
 
 `npm run db:seed` creates `reception1` and `doctor1` from `SEED_RECEPTION_PASSWORD` and `SEED_DOCTOR_PASSWORD`.
