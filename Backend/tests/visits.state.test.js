@@ -118,7 +118,7 @@ describe('allowed transitions', () => {
     expect(emitEvent).toHaveBeenCalledWith('visit:updated', { visit: res.body.data.visit });
   });
 
-  it('complete: in_consultation to completed, sets completed_at, touches only the visits table', async () => {
+  it('complete: works with no notes row at all (FR-22): sets completed_at, touches only the visits table', async () => {
     visits = [visit(1, 'in_consultation', { started_at: new Date('2026-12-18T09:10:00.000Z') })];
     const res = await act('complete', 1);
     expect(res.status).toBe(200);
