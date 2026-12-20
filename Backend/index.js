@@ -6,6 +6,7 @@ import { env } from './src/utils/env.js';
 import { pool } from './db/config.js';
 import routes from './src/api/routes.js';
 import { notFound, errorHandler } from './src/middleware/error-handler.js';
+import { initSocket } from './src/realtime/socket.js';
 
 const app = express();
 
@@ -27,7 +28,7 @@ app.use('/api', routes);
 app.use(notFound);
 app.use(errorHandler);
 
-// http.createServer (not app.listen) so Socket.IO can attach to the same server (T-13).
+// http.createServer (not app.listen) so Socket.IO attaches to the same server.
 const server = http.createServer(app);
 
 async function start() {
@@ -38,6 +39,7 @@ async function start() {
     console.error(`Database connection failed (${err.code ?? 'unknown'})`);
     process.exit(1);
   }
+  initSocket(server);
   server.listen(env.PORT, () => {
     console.log(`API listening on port ${env.PORT}`);
   });

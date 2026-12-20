@@ -23,6 +23,8 @@ api.interceptors.request.use((config) => {
 api.interceptors.response.use(
   (response) => response,
   (error) => {
+    // A request the page cancelled on purpose (for example a search that was replaced) is not a failure.
+    if (axios.isCancel(error)) throw error;
     if (!error.response) {
       throw new ApiError({ status: 0, message: 'Cannot reach the server.' });
     }

@@ -5,6 +5,9 @@ import { ApiError } from '../../services/core/api.client.js';
 import { saveAuth, loadAuth } from '../../lib/storage.js';
 
 vi.mock('../../services/auth/auth.service.js', () => ({ login: vi.fn() }));
+// These tests are about signing in and the route guards, not the reception page itself.
+vi.mock('../Reception/Reception.jsx', () => ({ default: () => <p>Reception page</p> }));
+vi.mock('../Doctor/Doctor.jsx', () => ({ default: () => <p>Doctor page</p> }));
 
 const { login } = await import('../../services/auth/auth.service.js');
 const { AuthProvider } = await import('../../contexts/AuthContext.jsx');
@@ -39,7 +42,7 @@ describe('Login page', () => {
     renderAt('/login');
     fill('  reception1 ', 'secret123');
     fireEvent.click(screen.getByRole('button', { name: 'Sign in' }));
-    expect(await screen.findByText('Reception (T-22)')).toBeInTheDocument();
+    expect(await screen.findByText('Reception page')).toBeInTheDocument();
     expect(login).toHaveBeenCalledWith('reception1', 'secret123');
     expect(loadAuth().user.role).toBe('reception');
   });
@@ -49,7 +52,7 @@ describe('Login page', () => {
     renderAt('/login');
     fill('doctor1', 'secret123');
     fireEvent.click(screen.getByRole('button', { name: 'Sign in' }));
-    expect(await screen.findByText('Doctor (T-24)')).toBeInTheDocument();
+    expect(await screen.findByText('Doctor page')).toBeInTheDocument();
   });
 
   it('sends no request when fields are empty', () => {
@@ -97,7 +100,7 @@ describe('Login page', () => {
     expect(button).toBeDisabled();
     expect(screen.getByLabelText('Username')).toBeDisabled();
     finish({ token: 't', user: reception });
-    expect(await screen.findByText('Reception (T-22)')).toBeInTheDocument();
+    expect(await screen.findByText('Reception page')).toBeInTheDocument();
   });
 
   it('submits with Enter (form submit)', async () => {
@@ -105,7 +108,7 @@ describe('Login page', () => {
     renderAt('/login');
     fill('reception1', 'x');
     fireEvent.submit(screen.getByLabelText('Username').closest('form'));
-    expect(await screen.findByText('Reception (T-22)')).toBeInTheDocument();
+    expect(await screen.findByText('Reception page')).toBeInTheDocument();
   });
 });
 
@@ -118,23 +121,23 @@ describe('Route guards', () => {
   it('sends reception away from /doctor, and the doctor away from /reception', () => {
     saveAuth({ token: 't', user: reception });
     const first = renderAt('/doctor');
-    expect(screen.getByText('Reception (T-22)')).toBeInTheDocument();
+    expect(screen.getByText('Reception page')).toBeInTheDocument();
     first.unmount();
     saveAuth({ token: 't', user: doctor });
     renderAt('/reception');
-    expect(screen.getByText('Doctor (T-24)')).toBeInTheDocument();
+    expect(screen.getByText('Doctor page')).toBeInTheDocument();
   });
 
   it('keeps the user signed in after a refresh', () => {
     saveAuth({ token: 't', user: doctor });
     renderAt('/doctor');
-    expect(screen.getByText('Doctor (T-24)')).toBeInTheDocument();
+    expect(screen.getByText('Doctor page')).toBeInTheDocument();
   });
 
   it('skips /login when already signed in', () => {
     saveAuth({ token: 't', user: reception });
     renderAt('/login');
-    expect(screen.getByText('Reception (T-22)')).toBeInTheDocument();
+    expect(screen.getByText('Reception page')).toBeInTheDocument();
   });
 
   it('redirects / to the right place', () => {
