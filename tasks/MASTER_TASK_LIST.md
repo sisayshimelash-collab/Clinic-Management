@@ -159,10 +159,14 @@ _The doctor sees a patient's allergies and past visits and writes notes during t
   - **Description**: Implement `GET, PUT /api/visits/:id/notes` (symptoms, findings, advice), doctor only; empty notes are allowed (FR-20, FR-22).
   - **Reference**: `/medical/visit-notes.md`
 
+- **Task Name**: Get one patient (`T-49`)
+  - **Description**: Implement `GET /api/patients/:id` (identity fields only, reception and doctor) so the profile can load one patient. Added in Milestone 2; T-01 to T-48 keep their numbers. Commit order: T-25, T-26, T-27, T-49, T-28, T-29.
+  - **Reference**: `/patients/get-patient.md`
+
 ### Frontend Tasks
 
 - **Task Name**: Patient profile page (`T-28`)
-  - **Description**: Build `/doctor/patients/:id` with the allergies banner, medical info form and newest-first visit history (FR-17 to FR-19). Depends on T-25, T-26.
+  - **Description**: Build `/doctor/patients/:id` with the allergies banner, medical info form and newest-first visit history (FR-17 to FR-19); also adds the doctor dashboard's Open profile, Continue current patient and Find a patient, and the allergy line on the current patient card. Depends on T-25, T-26, T-49.
   - **Reference**: `/patient-profile/task-patient-profile.md`
 
 - **Task Name**: Notes tab with autosave (`T-29`)
