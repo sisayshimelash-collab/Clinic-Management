@@ -1,6 +1,6 @@
 import { asyncHandler } from '../../../utils/async-handler.js';
 import { sendSuccess } from '../../../utils/response.js';
-import { createPatientService, editPatientService, listPatientVisitsService, searchPatientsService } from '../service/patients.service.js';
+import { createPatientService, editPatientService, getPatientService, listPatientVisitsService, searchPatientsService } from '../service/patients.service.js';
 
 export const searchPatientsController = asyncHandler(async (req, res) => {
   const patients = await searchPatientsService(req.query.search);
@@ -27,4 +27,9 @@ export const editPatientController = asyncHandler(async (req, res) => {
 export const listPatientVisitsController = asyncHandler(async (req, res) => {
   const visits = await listPatientVisitsService(req.params.id, req.user.role);
   sendSuccess(res, { message: 'Visits found.', data: { visits, count: visits.length } });
+});
+
+export const getPatientController = asyncHandler(async (req, res) => {
+  const patient = await getPatientService(req.params.id);
+  sendSuccess(res, { message: 'Patient found.', data: { patient } });
 });

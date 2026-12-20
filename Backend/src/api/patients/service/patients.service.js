@@ -52,6 +52,13 @@ function cleanValue(column, value) {
 }
 
 // Changes only the fields present in `changes`. The patient must still have an age or a birth date.
+// One patient's identity columns. Medical data is never selected here.
+export async function getPatientService(id) {
+  const [rows] = await pool.query(`SELECT ${PATIENT_COLUMNS} FROM patients WHERE id = ?`, [id]);
+  if (rows.length === 0) throw new NotFoundError('Patient not found.');
+  return toPatient(rows[0]);
+}
+
 export async function editPatientService(id, changes) {
   const columns = EDITABLE.filter((column) => Object.hasOwn(changes, column));
   if (columns.length === 0) throw new BadRequestError('Nothing to update.');
